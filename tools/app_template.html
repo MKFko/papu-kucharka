@@ -1,0 +1,843 @@
+<title>Papu kuchařka</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: slide-out menu (views: all / favourites / MK²), sticky search bar, card grid; recipe opens in a side sheet (bottom sheet on phone). */
+:root {
+  --bg: #f2f3ef;
+  --surface: #ffffff;
+  --ink: #1d211c;
+  --muted: #646a61;
+  --line: #dcdfd6;
+  --accent: #c2410c;        /* paprika */
+  --accent-ink: #ffffff;
+  --accent-soft: #fbe6da;
+  --mk: #3f5f2a;            /* basil, for MK² */
+  --mk-soft: #e3ecd9;
+  --chip: #e7e9e2;
+  --ok: #2f7a43;
+  --ok-soft: #dcefdf;
+  --warn: #9a6a00;
+  --warn-soft: #f6ecd0;
+  --none: #7a7f76;
+  --none-soft: #e6e7e2;
+  --danger: #b42318;
+  --shadow: 0 1px 2px rgba(29,33,28,.06), 0 6px 20px rgba(29,33,28,.06);
+  --scrim: rgba(20,22,19,.42);
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #151714; --surface: #1e211d; --ink: #eceee8; --muted: #9ba196; --line: #30352e;
+  --accent: #fb7a3c; --accent-ink: #1a0f08; --accent-soft: #3a2316; --mk: #a9cf8a; --mk-soft: #26331f; --chip: #282c26;
+  --ok: #7cc98f; --ok-soft: #1f3324; --warn: #e2b54f; --warn-soft: #362d17; --none: #8d9389; --none-soft: #2a2d28; --danger: #f97066;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25); --scrim: rgba(0,0,0,.6);
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #151714; --surface: #1e211d; --ink: #eceee8; --muted: #9ba196; --line: #30352e;
+  --accent: #fb7a3c; --accent-ink: #1a0f08; --accent-soft: #3a2316; --mk: #a9cf8a; --mk-soft: #26331f; --chip: #282c26;
+  --ok: #7cc98f; --ok-soft: #1f3324; --warn: #e2b54f; --warn-soft: #362d17; --none: #8d9389; --none-soft: #2a2d28; --danger: #f97066;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25); --scrim: rgba(0,0,0,.6);
+  color-scheme: dark }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--body); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+sup { font-size: .55em; line-height: 0; position: relative; top: -.15em; }
+button { font-family: inherit; }
+
+header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+.top .wrap { padding-block: 12px; display: grid; gap: 12px; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand h1 { font: 800 clamp(24px, 4vw, 32px)/1 var(--display); letter-spacing: -.02em; margin: 0; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brand h1 span { color: var(--accent); }
+.brand h1 .mk { color: var(--mk); }
+.brand .count { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.menu-btn { flex: none; width: 40px; height: 40px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; display: grid; place-items: center; }
+.menu-btn svg { width: 20px; height: 20px; }
+.searchrow { display: flex; gap: 8px; }
+.search { flex: 1; min-width: 0; position: relative; }
+.search input { width: 100%; font: 500 16px var(--body); padding: 12px 40px 12px 42px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); outline: none; }
+.search input:focus { border-color: var(--accent); }
+.search input::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
+.search svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--muted); }
+.search button.clear { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: none; color: var(--muted); font-size: 20px; width: 32px; height: 32px; border-radius: 8px; cursor: pointer; }
+.btn { font: 600 14px var(--body); border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); padding: 0 14px; min-height: 38px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.mk { background: var(--mk-soft); color: var(--mk); border-color: transparent; }
+.btn.danger { color: var(--danger); }
+.btn.small { min-height: 32px; padding: 0 10px; font-size: 13px; border-radius: 10px; }
+:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; }
+
+.chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.chips::-webkit-scrollbar { display: none; }
+.chips:empty { display: none; }
+.chip { flex: none; font: 500 13px var(--body); padding: 6px 11px; border-radius: 999px; background: var(--chip); color: var(--ink); border: 1.5px solid transparent; cursor: pointer; white-space: nowrap; }
+.chip .n { color: var(--muted); margin-left: 4px; font-variant-numeric: tabular-nums; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.chip[aria-pressed="true"] .n { color: inherit; opacity: .7; }
+.chip.tag[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.filters { display: grid; gap: 8px; }
+.toggles { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--muted); align-items: center; }
+.toggles label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.toggles select { font: 500 13px var(--body); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; }
+
+main .wrap { padding-block: 18px 48px; display: grid; gap: 14px; }
+.viewbar { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.viewbar p { margin: 0; color: var(--muted); font-size: 14px; max-width: 60ch; }
+.syncpill { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--chip); color: var(--muted); white-space: nowrap; }
+.syncpill.ok { background: var(--ok-soft); color: var(--ok); }
+.syncpill.warn { background: var(--warn-soft); color: var(--warn); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 14px 12px; display: grid; gap: 8px; align-content: start; cursor: pointer; text-align: left; color: inherit; font: inherit; transition: border-color .15s, transform .15s; min-width: 0; }
+.card:hover { border-color: var(--accent); transform: translateY(-1px); }
+.card.mk2 { border-color: color-mix(in srgb, var(--mk) 35%, var(--line)); }
+.card .meta { display: flex; justify-content: space-between; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); }
+.card .cat { text-transform: uppercase; letter-spacing: .06em; font-weight: 600; font-size: 11px; }
+.card .marks { display: inline-flex; gap: 6px; align-items: center; }
+.mkmark { font: 700 11px var(--display); color: var(--mk); background: var(--mk-soft); border-radius: 6px; padding: 1px 6px; }
+.card h3 { font: 700 18px/1.2 var(--display); margin: 0; text-wrap: balance; overflow-wrap: anywhere; }
+.card .orig { font-size: 12.5px; color: var(--muted); margin-top: -4px; overflow-wrap: anywhere; }
+.card .tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.card .tags span { font-size: 11.5px; padding: 2px 8px; background: var(--chip); border-radius: 999px; color: var(--muted); }
+.card .foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); padding-top: 2px; }
+.card .foot .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.badge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 6px; white-space: nowrap; }
+.badge.full { background: var(--ok-soft); color: var(--ok); }
+.badge.ingredients, .badge.partial { background: var(--warn-soft); color: var(--warn); }
+.badge.none { background: var(--none-soft); color: var(--none); }
+.badge.mine { background: var(--mk-soft); color: var(--mk); }
+.fav { color: var(--accent); font-size: 15px; line-height: 1; }
+mark { background: var(--accent-soft); color: inherit; border-radius: 3px; padding: 0 1px; }
+.hit { font-size: 12.5px; color: var(--muted); border-left: 2px solid var(--accent); padding-left: 8px; overflow-wrap: anywhere; }
+.empty { text-align: center; padding: 48px 16px; color: var(--muted); }
+.empty strong { display: block; font: 700 20px var(--display); color: var(--ink); margin-bottom: 6px; }
+
+/* Drawer */
+.scrim { position: fixed; inset: 0; background: var(--scrim); z-index: 20; }
+.drawer { position: fixed; z-index: 22; top: 0; bottom: 0; left: 0; width: min(310px, 86vw); background: var(--surface); box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 4px; padding: calc(18px + env(safe-area-inset-top, 0px)) 12px calc(18px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); animation: slidein .18s ease-out; }
+@keyframes slidein { from { transform: translateX(-100%); } to { transform: none; } }
+.drawer .dhead { font: 800 24px/1 var(--display); padding: 4px 10px 16px; letter-spacing: -.02em; }
+.drawer .dhead span { color: var(--accent); }
+.navitem { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 12px; border-radius: 12px; border: 0; background: none; color: var(--ink); font: 600 15.5px var(--body); cursor: pointer; text-align: left; }
+.navitem:hover { background: var(--chip); }
+.navitem[aria-current="true"] { background: var(--accent-soft); color: var(--accent); }
+.navitem.mk[aria-current="true"] { background: var(--mk-soft); color: var(--mk); }
+.navitem .ico { width: 22px; text-align: center; font-size: 17px; }
+.navitem .n { margin-left: auto; color: var(--muted); font-weight: 500; font-size: 13px; font-variant-numeric: tabular-nums; }
+.drawer hr { border: 0; border-top: 1px solid var(--line); margin: 10px 4px; width: auto; }
+.drawer .foot { margin-top: auto; padding: 0 12px; font-size: 12px; color: var(--muted); }
+
+/* Sheet */
+.sheet { position: fixed; z-index: 21; top: 0; right: 0; bottom: 0; width: min(580px, 100%); background: var(--surface); box-shadow: var(--shadow); display: flex; flex-direction: column; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); padding-right: env(safe-area-inset-right, 0px); }
+@media (max-width: 640px) { .sheet { top: 5vh; width: 100%; border-radius: 18px 18px 0 0; padding-right: 0; } }
+.sheet .head { padding: 18px 20px 14px; border-bottom: 1px solid var(--line); display: grid; gap: 6px; }
+.sheet .head .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.sheet .cat { text-transform: uppercase; letter-spacing: .06em; font-weight: 600; font-size: 11px; color: var(--muted); }
+.sheet h2 { font: 800 26px/1.15 var(--display); margin: 0; letter-spacing: -.01em; text-wrap: balance; overflow-wrap: anywhere; }
+.sheet .orig { color: var(--muted); font-size: 14px; }
+.sheet .actions { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 6px; align-items: center; }
+.sheet .actions .who { color: var(--muted); font-size: 13px; }
+.iconbtn { border: 0; background: var(--chip); color: var(--ink); width: 36px; height: 36px; border-radius: 10px; font-size: 18px; cursor: pointer; flex: none; }
+.sheet .body { overflow-y: auto; padding: 16px 20px 40px; display: grid; gap: 20px; align-content: start; }
+.sheet section h4 { font: 700 13px var(--body); text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0 0 8px; }
+.ing { list-style: none; margin: 0; padding: 0; display: grid; }
+.ing li { padding: 7px 0 7px 26px; border-bottom: 1px dashed var(--line); position: relative; cursor: pointer; overflow-wrap: anywhere; }
+.ing li::before { content: ""; position: absolute; left: 2px; top: 11px; width: 14px; height: 14px; border: 1.5px solid var(--muted); border-radius: 4px; }
+.ing li.done { color: var(--muted); text-decoration: line-through; }
+.ing li.done::before { background: var(--ok); border-color: var(--ok); }
+.ing li .q { font-weight: 600; font-variant-numeric: tabular-nums; }
+.ing li .q.scaled { color: var(--accent); }
+.steps { margin: 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: 10px; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 28px 1fr; gap: 8px; }
+.steps li::before { content: counter(s); font: 700 13px var(--display); background: var(--accent-soft); color: var(--accent); width: 24px; height: 24px; border-radius: 999px; display: grid; place-items: center; margin-top: 1px; }
+.note { background: var(--warn-soft); color: var(--ink); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+.note.mk { background: var(--mk-soft); }
+.stags { display: flex; flex-wrap: wrap; gap: 6px; }
+.stags button { font: 500 12.5px var(--body); padding: 4px 10px; border-radius: 999px; background: var(--chip); border: 0; color: var(--ink); cursor: pointer; }
+details.cap summary { cursor: pointer; font-weight: 600; font-size: 14px; color: var(--muted); }
+details.cap pre { white-space: pre-wrap; font: 13.5px/1.55 var(--body); color: var(--ink); background: var(--bg); padding: 12px; border-radius: 10px; margin: 10px 0 0; overflow-wrap: anywhere; }
+
+/* Portions */
+.portions { display: grid; gap: 8px; background: var(--bg); border-radius: 12px; padding: 12px; }
+.portions .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.portions .lbl { font-weight: 600; }
+.stepper { display: inline-flex; align-items: center; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); }
+.stepper button { width: 40px; height: 38px; border: 0; background: none; color: var(--ink); font-size: 20px; cursor: pointer; border-radius: 10px; }
+.stepper output { min-width: 34px; text-align: center; font: 700 18px var(--display); font-variant-numeric: tabular-nums; }
+.portions small { color: var(--muted); font-size: 13px; }
+.portions select { font: 600 13px var(--body); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 2px 4px; }
+
+/* Edit form */
+.form { display: grid; gap: 14px; }
+.form label.f { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.form input, .form textarea, .form select { font: 400 15px var(--body); color: var(--ink); background: var(--surface); border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 10px; width: 100%; min-width: 0; }
+.form textarea { resize: vertical; min-height: 110px; line-height: 1.45; }
+.form input:focus, .form textarea:focus, .form select:focus { border-color: var(--mk); outline: none; }
+.form .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ingrows { display: grid; gap: 6px; }
+.ingrow { display: grid; grid-template-columns: 54px 88px minmax(0, 1fr) 34px; gap: 6px; align-items: center; }
+.ingrow input { padding: 7px 8px; font-size: 14.5px; }
+.ingrow .rm { width: 34px; height: 34px; border: 0; border-radius: 8px; background: var(--chip); color: var(--muted); cursor: pointer; font-size: 18px; }
+.inghead { display: grid; grid-template-columns: 54px 88px 1fr 34px; gap: 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+.formbar { display: flex; gap: 8px; flex-wrap: wrap; position: sticky; bottom: -40px; background: var(--surface); padding-block: 10px; }
+.confirm { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 14px; }
+.help ol { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 6px; }
+.help code { background: var(--chip); padding: 1px 5px; border-radius: 5px; font-size: 13px; }
+.status { font-size: 14px; padding: 8px 10px; border-radius: 10px; background: var(--chip); }
+.status.ok { background: var(--ok-soft); color: var(--ok); }
+.status.err { background: var(--warn-soft); color: var(--warn); }
+@media (prefers-reduced-motion: reduce) { .card { transition: none; } .card:hover { transform: none; } .drawer { animation: none; } }
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <button class="menu-btn" id="menuBtn" aria-label="Otevřít menu" aria-controls="drawer" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <h1 id="viewTitle">Papu <span>kuchařka</span></h1>
+      <div class="count" id="count"></div>
+    </div>
+    <div class="searchrow">
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Hledej jídlo, surovinu nebo autora… např. kuře rýže" autocomplete="off" aria-label="Hledat recepty">
+        <button class="clear" id="clear" aria-label="Smazat hledání" hidden>×</button>
+      </div>
+      <button class="btn primary" id="random" title="Náhodný recept z aktuálního výběru">Co dneska?</button>
+    </div>
+    <div class="filters">
+      <div class="chips" id="cats" role="group" aria-label="Kategorie"></div>
+      <div class="chips" id="tags" role="group" aria-label="Štítky"></div>
+      <div class="toggles">
+        <label><input type="checkbox" id="onlyRecipe"> Jen s receptem</label>
+        <label>Řadit <select id="sort"><option value="saved">od nejnovějších</option><option value="az">A–Z</option><option value="time">nejrychlejší</option></select></label>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main><div class="wrap">
+  <div class="viewbar" id="viewbar" hidden></div>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" hidden></div>
+</div></main>
+
+<div class="scrim" id="scrim" hidden></div>
+<nav class="drawer" id="drawer" hidden aria-label="Menu">
+  <div class="dhead">Papu <span>kuchařka</span></div>
+  <button class="navitem" data-view="all"><span class="ico">🍲</span><span>Všechny recepty</span><span class="n" id="nAll"></span></button>
+  <button class="navitem" data-view="fav"><span class="ico">★</span><span>Oblíbené</span><span class="n" id="nFav"></span></button>
+  <button class="navitem mk" data-view="mk2"><span class="ico">✎</span><span>MK<sup>2</sup> kuchařka</span><span class="n" id="nMk"></span></button>
+  <hr>
+  <button class="navitem" id="openSync"><span class="ico">⇅</span><span>Synchronizace</span><span class="n" id="syncNav"></span></button>
+  <div class="foot" id="drawerFoot"></div>
+</nav>
+<aside class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sTitle"></aside>
+
+<script>
+const DATA = /*DATA*/[];
+const UPDATED = "/*UPDATED*/";
+const CAT_ORDER = ["Hlavní jídlo","Polévka","Salát","Snídaně","Meal prep","Snack / předkrm","Omáčka / dip","Pečivo","Sladké","Nápoj","Ostatní"];
+const BADGE = { full: "Celý recept", ingredients: "Suroviny", partial: "Jen náznak", none: "Jen video" };
+const GH = { repo: "MKFko/papu-kucharka", branch: "data", path: "mk2.json" };
+const SYNC_OK = /(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
+const SITE = "https://mkfko.github.io/papu-kucharka/";
+
+const norm = s => (s || "").toString().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+const esc = s => (s ?? "").toString().replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  del(k) { try { localStorage.removeItem(k); } catch {} }
+};
+const porce = n => n === 1 ? "porce" : n < 5 ? "porce" : "porcí";
+const reelId = url => (url || "").replace(/\/$/, "").split("/").pop();
+
+/* ---------- quantities: parse, scale, format ---------- */
+const UNITS = ["kg","dkg","mg","g","ml","dl","cl","l","lžíce","lžíci","lžic","lžičky","lžička","lžičku","lžiček","lž.","lž","PL","ČL","hrnek","hrnku","hrnky","hrnků","šálek","šálku","ks","kus","kusy","kusů","stroužek","stroužky","stroužků","stroužku","plechovka","plechovky","plechovek","plechovku","konzerva","konzervy","konzervu","balení","bal.","hrst","hrsti","hrstí","špetka","špetky","špetku","plátek","plátky","plátků","svazek","svazku","snítka","snítky","odměrka","odměrky","cup","cups","tbsp","tsp","oz","lb","lbs"]
+  .sort((a, b) => b.length - a.length);
+const UNIT_RE = UNITS.map(u => u.replace(/\./g, "\\.")).join("|");
+const NUM = "(\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:[.,]\\d+)?|[½¼¾⅓⅔])";
+const ING_RE = new RegExp("^((?:[^:\\d]{1,28}:\\s*)?)(?:cca\\.?\\s*|asi\\s*|~\\s*)?" + NUM + "(?:\\s*(?:[–-]|až)\\s*" + NUM + ")?\\s*(?:(" + UNIT_RE + ")(?=[\\s,.)]|$))?\\s*(.*)$", "i");
+const FR = { "½": .5, "¼": .25, "¾": .75, "⅓": 1/3, "⅔": 2/3 };
+function parseNum(s) {
+  if (s == null) return null;
+  s = String(s).trim();
+  if (!s) return null;
+  if (FR[s] != null) return FR[s];
+  let m = s.match(/^(\d+)\s+(\d+)\/(\d+)$/); if (m) return +m[1] + m[2] / m[3];
+  m = s.match(/^(\d+)\/(\d+)$/); if (m) return m[2] > 0 ? m[1] / m[2] : null;
+  const v = parseFloat(s.replace(",", "."));
+  return isFinite(v) ? v : null;
+}
+function parseQty(s) { // "2-3" → {q:2,q2:3}
+  s = (s || "").trim(); if (!s) return { q: null, q2: null };
+  const m = s.match(new RegExp("^" + NUM + "\\s*(?:[–-]|až)\\s*" + NUM + "$"));
+  if (m) return { q: parseNum(m[1]), q2: parseNum(m[2]) };
+  return { q: parseNum(s), q2: null };
+}
+function parseIng(str) {
+  const raw = (str || "").trim();
+  const m = raw.match(ING_RE);
+  if (!m) return { q: null, q2: null, u: "", n: raw, p: "" };
+  const q = parseNum(m[2]), q2 = m[3] ? parseNum(m[3]) : null;
+  if (q == null) return { q: null, q2: null, u: "", n: raw, p: "" };
+  return { p: (m[1] || "").trim(), q, q2, u: m[4] || "", n: (m[5] || "").trim() };
+}
+const MASS = new Set(["g", "ml", "mg"]);
+const BIG = new Set(["kg", "l", "dl", "cl", "dkg"]);
+const dec = (x, d) => (+x.toFixed(d)).toString().replace(".", ",");
+function fmtNum(x, u) {
+  if (x == null) return "";
+  const unit = (u || "").toLowerCase();
+  if (MASS.has(unit)) {
+    if (x < 1) return dec(x, 1);
+    if (x < 20) return String(Math.round(x));
+    if (x < 100) return String(Math.round(x / 5) * 5);
+    if (x < 1000) return String(Math.round(x / 10) * 10);
+    return String(Math.round(x / 50) * 50);
+  }
+  if (BIG.has(unit)) return dec(x, x < 1 ? 2 : 1);
+  // spoons, cups, pieces, no unit → nice fractions
+  const step = x < 3 ? 4 : x < 10 ? 2 : 1;
+  let r = Math.round(x * step) / step;
+  if (r === 0) r = 1 / step;
+  const whole = Math.floor(r), frac = +(r - whole).toFixed(2);
+  const f = { 0.25: "¼", 0.5: "½", 0.75: "¾" }[frac] || "";
+  return whole ? (f ? whole + " " + f : String(whole)) : (f || "0");
+}
+// Czech forms: [1, 2–4, 5+, fractions/genitive]
+const FORMS = [
+  ["lžička","lžičky","lžiček","lžičky"], ["lžíce","lžíce","lžic","lžíce"], ["stroužek","stroužky","stroužků","stroužku"],
+  ["plechovka","plechovky","plechovek","plechovky"], ["hrnek","hrnky","hrnků","hrnku"], ["kus","kusy","kusů","kusu"],
+  ["plátek","plátky","plátků","plátku"], ["hrst","hrsti","hrstí","hrsti"], ["špetka","špetky","špetek","špetky"],
+  ["konzerva","konzervy","konzerv","konzervy"], ["odměrka","odměrky","odměrek","odměrky"], ["svazek","svazky","svazků","svazku"], ["snítka","snítky","snítek","snítky"]
+];
+const FORM_OF = {}; FORMS.forEach(f => f.forEach(w => FORM_OF[w] = f));
+Object.assign(FORM_OF, { "lžičku": FORMS[0], "lžíci": FORMS[1], "plechovku": FORMS[3], "konzervu": FORMS[9], "špetku": FORMS[8] });
+function inflect(u, x) {
+  const f = FORM_OF[(u || "").toLowerCase()]; if (!f) return u;
+  if (Math.abs(x - Math.round(x)) > 0.01) return f[3];
+  const n = Math.round(x); return n === 1 ? f[0] : n >= 2 && n <= 4 ? f[1] : f[2];
+}
+const UNIT_IN_TEXT = new RegExp(NUM + "(?:\\s*[–-]\\s*" + NUM + ")?\\s*(" + UNIT_RE + ")(?=[\\s,.)]|$)", "gi");
+// scale amounts that sit inside the text: "(cca 30 g)", "1/2 lžičky bylinek", "šťáva z 1/2 limety"
+function scaleRest(text, k) {
+  if (k === 1 || !text) return text || "";
+  let out = text.replace(UNIT_IN_TEXT, (all, a, b, u) => {
+    const x = parseNum(a) * k, y = b ? parseNum(b) * k : null;
+    return fmtNum(x, u) + (y != null ? "–" + fmtNum(y, u) : "") + " " + inflect(u, y ?? x);
+  });
+  out = out.replace(new RegExp("(\\bz(?:e)?\\s+)" + NUM + "(?=\\s)", "gi"), (all, pre, a) => pre + fmtNum(parseNum(a) * k, ""));
+  return out;
+}
+// ing: {p,q,q2,u,n}; returns {q: string, rest: string}
+function fmtIng(ing, k = 1) {
+  if (ing.q == null) return { q: "", rest: scaleRest(ing.n || "", k) };
+  const x = ing.q * k, y = ing.q2 != null ? ing.q2 * k : null;
+  const a = fmtNum(x, ing.u), b = y != null ? fmtNum(y, ing.u) : "";
+  const u = k === 1 ? ing.u : inflect(ing.u, y ?? x);
+  const q = (a + (b ? "–" + b : "") + (u ? " " + u : "")).trim();
+  return { q: (ing.p ? ing.p + " " : "") + q, rest: scaleRest(ing.n || "", k) };
+}
+const scaleParens = scaleRest;
+const ingToText = ing => { const f = fmtIng(ing); return (f.q + " " + f.rest).trim(); };
+// For copying into MK²: keep prefix as a note at the end of the name
+function ingForEdit(str) {
+  const x = parseIng(str);
+  if (x.p) x.n = (x.n + " (" + x.p.replace(/:\s*$/, "").toLowerCase() + ")").trim();
+  delete x.p; return x;
+}
+
+/* ---------- MK² store + GitHub sync ---------- */
+let mk2 = store.get("papu-mk2", { version: 1, recipes: {} });
+let ghToken = store.get("papu-gh-token", "");
+let dirty = store.get("papu-mk2-dirty", false);
+let favs = new Set(store.get("papu-favs", []));
+let sync = { state: SYNC_OK ? (ghToken ? "idle" : "readonly") : "local", at: store.get("papu-mk2-synced", null), msg: "" };
+let syncing = false, syncAgain = false, pushTimer = null;
+
+function b64dec(s) { const bin = atob(s.replace(/\s/g, "")); const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); return new TextDecoder().decode(bytes); }
+function b64enc(str) { const bytes = new TextEncoder().encode(str); let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(bin); }
+function ghHeaders() { const h = { Accept: "application/vnd.github+json" }; if (ghToken) h.Authorization = "Bearer " + ghToken; return h; }
+async function ghPull() {
+  const r = await fetch(`https://api.github.com/repos/${GH.repo}/contents/${GH.path}?ref=${GH.branch}&_=${Date.now()}`, { headers: ghHeaders(), cache: "no-store" });
+  if (r.status === 404) return { sha: null, doc: { version: 1, recipes: {} } };
+  if (!r.ok) { const e = new Error("pull " + r.status); e.status = r.status; throw e; }
+  const j = await r.json();
+  let doc; try { doc = JSON.parse(b64dec(j.content)); } catch { doc = { version: 1, recipes: {} }; }
+  if (!doc.recipes) doc.recipes = {};
+  return { sha: j.sha, doc };
+}
+async function ghPush(doc, sha) {
+  const body = { message: "MK² kuchařka: úprava receptů", content: b64enc(JSON.stringify(doc, null, 1)), branch: GH.branch };
+  if (sha) body.sha = sha;
+  return fetch(`https://api.github.com/repos/${GH.repo}/contents/${GH.path}`, { method: "PUT", headers: { ...ghHeaders(), "Content-Type": "application/json" }, body: JSON.stringify(body) });
+}
+function mergeDocs(remote, local) {
+  const out = { version: 1, recipes: { ...(remote.recipes || {}) } };
+  for (const [id, r] of Object.entries(local.recipes || {})) {
+    const o = out.recipes[id];
+    if (!o || (r.updatedAt || 0) > (o.updatedAt || 0)) out.recipes[id] = r;
+  }
+  return out;
+}
+function setSync(state, msg = "") { sync.state = state; sync.msg = msg; if (state === "ok") { sync.at = Date.now(); store.set("papu-mk2-synced", sync.at); } renderSyncBits(); }
+async function runSync() {
+  if (!SYNC_OK) { setSync("local"); return; }
+  if (syncing) { syncAgain = true; return; }
+  syncing = true; setSync(dirty && ghToken ? "saving" : "loading");
+  try {
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const { sha, doc } = await ghPull();
+      mk2 = mergeDocs(doc, mk2);
+      store.set("papu-mk2", mk2);
+      if (!dirty) { setSync(ghToken ? "ok" : "readonly"); break; }
+      if (!ghToken) { setSync("readonly"); break; }
+      const r = await ghPush(mk2, sha);
+      if (r.ok) { dirty = false; store.set("papu-mk2-dirty", false); setSync("ok"); break; }
+      if (r.status === 409 || r.status === 422) { if (attempt === 3) throw new Error("conflict"); continue; }
+      if (r.status === 401 || r.status === 403 || r.status === 404) { setSync("auth", "GitHub klíč nemá právo zapisovat (" + r.status + ")."); break; }
+      throw new Error("push " + r.status);
+    }
+  } catch (e) {
+    if (e.status === 401 || e.status === 403) setSync("auth", "GitHub klíč je neplatný nebo vypršel.");
+    else setSync(navigator.onLine === false ? "offline" : "error", String(e.message || e));
+  }
+  syncing = false;
+  rebuildMk(); render(); refreshOpenSheet();
+  if (syncAgain) { syncAgain = false; runSync(); }
+}
+function schedulePush() { clearTimeout(pushTimer); pushTimer = setTimeout(runSync, 700); }
+function mutateMk(fn) {
+  fn(mk2);
+  dirty = true; store.set("papu-mk2", mk2); store.set("papu-mk2-dirty", true);
+  rebuildMk(); render();
+  if (SYNC_OK && ghToken) { setSync("saving"); schedulePush(); } else renderSyncBits();
+}
+const SYNC_LABEL = {
+  idle: ["Připojeno", "ok"], ok: ["Synchronizováno", "ok"], saving: ["Ukládám…", ""], loading: ["Načítám…", ""],
+  readonly: ["Nepřipojeno", "warn"], local: ["Jen v tomto zařízení", "warn"], offline: ["Offline, uloží se později", "warn"],
+  error: ["Chyba synchronizace", "warn"], auth: ["Neplatný GitHub klíč", "warn"]
+};
+
+/* ---------- items ---------- */
+DATA.forEach(r => { r.kind = "papu"; r.key = r.url; r.ingText = r.ingredients || []; index(r); });
+let MK = [];
+function index(r) {
+  r._title = norm(r.title + " " + (r.title_orig || ""));
+  r._tags = norm((r.tags || []).join(" ") + " " + r.category);
+  r._ing = norm((r.ingText || []).join(" | "));
+  r._rest = norm((r.steps || []).join(" ") + " " + (r.note || "") + " " + (r.author || "") + " " + (r.caption || ""));
+}
+function rebuildMk() {
+  MK = Object.values(mk2.recipes || {}).filter(r => !r.deleted).map(r => {
+    const it = { ...r, kind: "mk2", key: "m:" + r.id, ingText: (r.ingredients || []).map(ingToText), recipe: "mine" };
+    index(it); return it;
+  }).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+}
+rebuildMk();
+const mkByReel = () => new Set(MK.filter(r => r.src).map(r => reelId(r.src)));
+const isFav = it => favs.has(it.key);
+
+/* ---------- view state ---------- */
+const state = { view: store.get("papu-view", "all"), q: "", cat: null, tags: new Set(), onlyRecipe: false, sort: "saved" };
+if (!["all", "fav", "mk2"].includes(state.view)) state.view = "all";
+function viewItems() {
+  if (state.view === "mk2") return MK;
+  if (state.view === "fav") return [...MK, ...DATA].filter(isFav);
+  return DATA;
+}
+function score(r, words) {
+  let s = 0;
+  for (const w of words) {
+    if (r._title.includes(w)) s += 10;
+    else if (r._tags.includes(w)) s += 6;
+    else if (r._ing.includes(w)) s += 4;
+    else if (r._rest.includes(w)) s += 1;
+    else return -1;
+  }
+  return s;
+}
+const words = () => norm(state.q).split(/\s+/).filter(Boolean);
+function filtered() {
+  const w = words(), list = [];
+  for (const r of viewItems()) {
+    if (state.cat && r.category !== state.cat) continue;
+    if (state.onlyRecipe && !(r.recipe === "full" || r.recipe === "ingredients" || r.recipe === "mine")) continue;
+    let ok = true; for (const t of state.tags) if (!(r.tags || []).includes(t)) { ok = false; break; }
+    if (!ok) continue;
+    const s = w.length ? score(r, w) : 0;
+    if (s < 0) continue;
+    list.push({ r, s });
+  }
+  if (state.sort === "az") list.sort((a, b) => a.r.title.localeCompare(b.r.title, "cs"));
+  else if (state.sort === "time") list.sort((a, b) => (a.r.time_min ?? 9999) - (b.r.time_min ?? 9999));
+  if (w.length && state.sort === "saved") list.sort((a, b) => b.s - a.s);
+  return list;
+}
+function highlight(text, w) {
+  text = text || "";
+  if (!w.length) return esc(text);
+  const n = norm(text); const marks = new Array(text.length).fill(false);
+  for (const x of w) { let i = n.indexOf(x); while (i !== -1) { for (let k = i; k < i + x.length; k++) marks[k] = true; i = n.indexOf(x, i + x.length); } }
+  let out = "", open = false;
+  for (let i = 0; i < text.length; i++) {
+    if (marks[i] && !open) { out += "<mark>"; open = true; }
+    if (!marks[i] && open) { out += "</mark>"; open = false; }
+    out += esc(text[i]);
+  }
+  return out + (open ? "</mark>" : "");
+}
+function hitLine(r, w) {
+  if (!w.length) return "";
+  const missing = w.filter(x => !r._title.includes(x) && !r._tags.includes(x));
+  if (!missing.length) return "";
+  const ing = (r.ingText || []).find(x => missing.some(m => norm(x).includes(m)));
+  return ing ? `<div class="hit">${highlight(ing, w)}</div>` : "";
+}
+
+/* ---------- render ---------- */
+const TITLES = { all: 'Papu <span>kuchařka</span>', fav: 'Oblíbené <span>★</span>', mk2: '<span class="mk">MK<sup>2</sup></span> kuchařka' };
+function render() {
+  const list = filtered(), w = words(), base = viewItems();
+  $("viewTitle").innerHTML = TITLES[state.view];
+  $("count").textContent = list.length === base.length ? `${base.length}` : `${list.length} z ${base.length}`;
+  const inMk = mkByReel();
+  $("grid").innerHTML = list.map(({ r }) => {
+    const mine = r.kind === "mk2";
+    const marks = (isFav(r) ? '<span class="fav" aria-label="oblíbené">★</span>' : "") + (!mine && inMk.has(reelId(r.url)) ? '<span class="mkmark">MK²</span>' : "");
+    return `<button class="card${mine ? " mk2" : ""}" data-kind="${r.kind}" data-id="${esc(mine ? r.id : r.i)}">
+      <div class="meta"><span class="cat">${esc(r.category)}</span><span class="marks">${marks}</span></div>
+      <h3>${highlight(r.title, w)}</h3>
+      ${r.title_orig && norm(r.title_orig) !== norm(r.title) ? `<div class="orig">${highlight(r.title_orig, w)}</div>` : ""}
+      ${hitLine(r, w)}
+      <div class="tags">${(r.tags || []).slice(0, 5).map(t => `<span>${highlight(t, w)}</span>`).join("")}</div>
+      <div class="foot"><span class="who">${r.author ? "@" + esc(r.author) : "vlastní recept"}${r.time_min ? ` · ${r.time_min} min` : ""}${r.servings ? ` · ${r.servings} ${porce(r.servings)}` : ""}</span>${mine ? '<span class="badge mine">MK²</span>' : `<span class="badge ${r.recipe}">${BADGE[r.recipe] || ""}</span>`}</div>
+    </button>`;
+  }).join("");
+  renderViewbar(list.length);
+  $("clear").hidden = !state.q;
+  renderChips();
+  renderDrawerCounts();
+}
+function renderViewbar(n) {
+  const vb = $("viewbar"), e = $("empty");
+  if (state.view === "mk2") {
+    const s = SYNC_LABEL[sync.state] || ["", ""];
+    vb.hidden = false;
+    vb.innerHTML = `<p>Naše vlastní recepty. Přesuň sem recept tlačítkem <b>Do MK²</b> a pak si v něm uprav suroviny, gramáž i počet porcí.</p>
+      <div style="display:flex;gap:8px;align-items:center"><button class="syncpill ${s[1]}" id="vbSync" style="border:0;cursor:pointer">${esc(s[0])}</button><button class="btn mk small" id="newRecipe">+ Nový recept</button></div>`;
+  } else if (state.view === "fav") {
+    vb.hidden = false; vb.innerHTML = `<p>Recepty označené hvězdičkou. Oblíbené si každý ukládá ve svém telefonu.</p>`;
+  } else vb.hidden = true;
+  e.hidden = n > 0;
+  if (n === 0) {
+    if (state.view === "mk2" && !MK.length) e.innerHTML = `<strong>MK² kuchařka je zatím prázdná</strong>Otevři recept z Papu kuchařky a dej <b>Do MK²</b>, nebo založ nový recept.`;
+    else if (state.view === "fav" && !viewItems().length) e.innerHTML = `<strong>Zatím žádné oblíbené</strong>V detailu receptu klikni na ☆ a recept se objeví tady.`;
+    else e.innerHTML = `<strong>Nic jsem nenašel</strong>Zkus jiné slovo nebo zruš některý filtr.`;
+  }
+}
+function renderChips() {
+  const base = viewItems();
+  const catCount = {}; base.forEach(r => catCount[r.category] = (catCount[r.category] || 0) + 1);
+  const cats = CAT_ORDER.filter(c => catCount[c]);
+  $("cats").innerHTML = base.length < 2 ? "" : `<button class="chip" data-cat="" aria-pressed="${!state.cat}">Vše<span class="n">${base.length}</span></button>` +
+    cats.map(c => `<button class="chip" data-cat="${esc(c)}" aria-pressed="${state.cat === c}">${esc(c)}<span class="n">${catCount[c]}</span></button>`).join("");
+  const tc = {}; base.filter(r => !state.cat || r.category === state.cat).forEach(r => (r.tags || []).forEach(t => tc[t] = (tc[t] || 0) + 1));
+  const top = Object.entries(tc).filter(([t, n]) => n >= 2 || state.tags.has(t)).sort((a, b) => b[1] - a[1]).slice(0, 40);
+  for (const t of state.tags) if (!top.find(x => x[0] === t)) top.unshift([t, 0]);
+  $("tags").innerHTML = top.map(([t, n]) => `<button class="chip tag" data-tag="${esc(t)}" aria-pressed="${state.tags.has(t)}">${esc(t)}<span class="n">${n}</span></button>`).join("");
+}
+function renderDrawerCounts() {
+  $("nAll").textContent = DATA.length;
+  $("nFav").textContent = [...MK, ...DATA].filter(isFav).length || "";
+  $("nMk").textContent = MK.length || "";
+  document.querySelectorAll(".navitem[data-view]").forEach(b => b.setAttribute("aria-current", b.dataset.view === state.view));
+}
+function renderSyncBits() {
+  const s = SYNC_LABEL[sync.state] || ["", ""];
+  $("syncNav").textContent = s[0];
+  const p = $("vbSync"); if (p) { p.textContent = s[0]; p.className = "syncpill " + s[1]; }
+  $("drawerFoot").innerHTML = `Recepty z Instagramu aktualizovány ${esc(UPDATED)}.` + (sync.at ? `<br>MK² synchronizováno ${new Date(sync.at).toLocaleString("cs-CZ", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}.` : "");
+  if (sheetMode === "sync") openSync();
+}
+
+/* ---------- drawer ---------- */
+function openDrawer() { $("drawer").hidden = false; $("scrim").hidden = false; $("menuBtn").setAttribute("aria-expanded", "true"); $("drawer").querySelector(".navitem").focus(); }
+function closeDrawer() { $("drawer").hidden = true; if ($("sheet").hidden) $("scrim").hidden = true; $("menuBtn").setAttribute("aria-expanded", "false"); }
+function setView(v) {
+  state.view = v; store.set("papu-view", v); state.cat = null; state.tags.clear();
+  closeDrawer(); render(); window.scrollTo(0, 0);
+}
+
+/* ---------- sheet: recipe detail ---------- */
+let sheetMode = null, cur = null; // cur: {item, base, target, baseGuess}
+function findItem(kind, id) { return kind === "mk2" ? MK.find(x => x.id === id) : DATA.find(x => String(x.i) === String(id)); }
+function showSheet(html) {
+  $("sheet").innerHTML = html; $("sheet").hidden = false; $("scrim").hidden = false; document.body.style.overflow = "hidden";
+}
+function closeSheet() {
+  $("sheet").hidden = true; sheetMode = null; cur = null;
+  if ($("drawer").hidden) $("scrim").hidden = true;
+  document.body.style.overflow = "";
+  if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+}
+function openRecipe(kind, id, keepTarget) {
+  const r = findItem(kind, id); if (!r) return;
+  const mine = kind === "mk2";
+  const parsed = mine ? (r.ingredients || []) : (r.ingredients || []).filter(Boolean).map(parseIng);
+  const scalable = parsed.some(x => x.q != null);
+  const prev = keepTarget && cur && cur.item.key === r.key ? cur : null;
+  const baseKnown = !!r.servings;
+  cur = { item: r, parsed, base: r.servings || (prev ? prev.base : 2), target: prev ? prev.target : (r.servings || 2), baseKnown };
+  sheetMode = "recipe";
+  const inMk = !mine && MK.find(x => x.src && reelId(x.src) === reelId(r.url));
+  const hash = (mine ? "#m-" : "#r-") + (mine ? r.id : r.i);
+  if (location.hash !== hash) history.replaceState(null, "", hash);
+  showSheet(`
+    <div class="head">
+      <div class="row"><span class="cat">${esc(r.category)}${r.time_min ? ` · ${r.time_min} min` : ""}${mine ? ' · <span style="color:var(--mk)">MK²</span>' : ""}</span><button class="iconbtn" id="close" aria-label="Zavřít">×</button></div>
+      <h2 id="sTitle">${esc(r.title)}</h2>
+      ${r.title_orig && norm(r.title_orig) !== norm(r.title) ? `<div class="orig">${esc(r.title_orig)}</div>` : ""}
+      <div class="actions">
+        ${(mine ? r.src : r.url) ? `<a class="btn primary" href="${esc(mine ? r.src : r.url)}" target="_blank" rel="noopener">Otevřít reels ↗</a>` : ""}
+        <button class="btn" id="favBtn" aria-pressed="${isFav(r)}">${isFav(r) ? "★ Oblíbené" : "☆ Oblíbit"}</button>
+        ${mine ? `<button class="btn mk" id="editBtn">✎ Upravit</button>`
+               : inMk ? `<button class="btn mk" id="toMk" data-open="${esc(inMk.id)}">✓ V MK² · otevřít</button>`
+                      : `<button class="btn mk" id="toMk">+ Do MK²</button>`}
+        ${r.author ? `<span class="who">@${esc(r.author)}</span>` : ""}
+      </div>
+    </div>
+    <div class="body">
+      ${r.note ? `<div class="note${mine ? " mk" : ""}">${esc(r.note)}</div>` : ""}
+      ${!mine && r.recipe === "none" && !r.note ? `<div class="note">V popisku recept není, postup je jen ve videu.</div>` : ""}
+      ${scalable ? `<div class="portions" id="portions"></div>` : ""}
+      ${parsed.length ? `<section><h4>Suroviny</h4><ul class="ing" id="ingList"></ul></section>` : ""}
+      ${(r.steps || []).length ? `<section><h4>Postup</h4><ol class="steps">${r.steps.map(x => `<li><span>${esc(x)}</span></li>`).join("")}</ol></section>` : ""}
+      ${(r.tags || []).length ? `<section><h4>Štítky</h4><div class="stags">${r.tags.map(t => `<button data-jump="${esc(t)}">${esc(t)}</button>`).join("")}</div></section>` : ""}
+      ${!mine && r.caption ? `<details class="cap"><summary>Původní popisek z Instagramu</summary><pre>${esc(r.caption)}</pre></details>` : ""}
+      ${mine ? `<section id="delZone"><button class="btn danger small" id="delBtn">Odebrat z MK² kuchařky</button></section>` : ""}
+    </div>`);
+  renderPortions(); renderIngredients();
+  $("close").onclick = closeSheet;
+  $("favBtn").onclick = () => { favs.has(r.key) ? favs.delete(r.key) : favs.add(r.key); store.set("papu-favs", [...favs]); render(); openRecipe(kind, id, true); };
+  const tm = $("toMk"); if (tm) tm.onclick = () => tm.dataset.open ? openRecipe("mk2", tm.dataset.open) : copyToMk(r);
+  const eb = $("editBtn"); if (eb) eb.onclick = () => openEditor(r);
+  const db = $("delBtn"); if (db) db.onclick = () => {
+    $("delZone").innerHTML = `<div class="confirm"><span>Opravdu odebrat „${esc(r.title)}“ z MK²?</span><button class="btn danger small" id="delYes">Odebrat</button><button class="btn small" id="delNo">Nechat</button></div>`;
+    $("delNo").onclick = () => openRecipe(kind, id, true);
+    $("delYes").onclick = () => { mutateMk(d => { const x = d.recipes[r.id]; if (x) { x.deleted = true; x.updatedAt = Date.now(); } }); closeSheet(); };
+  };
+  $("sheet").querySelectorAll("[data-jump]").forEach(b => b.onclick = () => { state.tags = new Set([b.dataset.jump]); state.cat = null; closeSheet(); render(); window.scrollTo(0, 0); });
+  if (!keepTarget) $("close").focus();
+}
+function renderPortions() {
+  const el = $("portions"); if (!el || !cur) return;
+  const { base, target, baseKnown, item } = cur;
+  const k = target / base;
+  const opts = Array.from({ length: 12 }, (_, i) => i + 1).map(n => `<option ${n === base ? "selected" : ""}>${n}</option>`).join("");
+  el.innerHTML = `
+    <div class="row"><span class="lbl">Porce</span>
+      <span class="stepper"><button id="pMinus" aria-label="Méně porcí">−</button><output id="pOut">${target}</output><button id="pPlus" aria-label="Více porcí">+</button></span>
+      ${k !== 1 ? `<button class="btn small" id="pReset">Zpět na ${base}</button>` : ""}
+      ${item.kind === "mk2" && k !== 1 ? `<button class="btn mk small" id="pSave">Uložit na ${target} porce</button>` : ""}
+    </div>
+    <small>${baseKnown ? `Recept je na <b>${base}</b> ${base === 1 ? "porci" : porce(base)}.` : `Počet porcí recept neuvádí, beru ho jako <select id="pBase" aria-label="Původní počet porcí">${opts}</select>.`}
+    ${k !== 1 ? ` Množství jsou přepočítaná ×${dec(k, 2)}.` : ""}</small>`;
+  $("pMinus").onclick = () => { if (cur.target > 1) { cur.target--; renderPortions(); renderIngredients(); } };
+  $("pPlus").onclick = () => { if (cur.target < 40) { cur.target++; renderPortions(); renderIngredients(); } };
+  const rs = $("pReset"); if (rs) rs.onclick = () => { cur.target = cur.base; renderPortions(); renderIngredients(); };
+  const pb = $("pBase"); if (pb) pb.onchange = () => { cur.base = +pb.value; cur.target = cur.base; renderPortions(); renderIngredients(); };
+  const ps = $("pSave"); if (ps) ps.onclick = () => {
+    const f = cur.target / cur.base, id = item.id, t = cur.target;
+    mutateMk(d => { const x = d.recipes[id]; if (!x) return;
+      x.ingredients = x.ingredients.map(g => g.q == null ? g : { ...g, q: +(g.q * f).toFixed(3), q2: g.q2 != null ? +(g.q2 * f).toFixed(3) : null, n: scaleParens(g.n || "", f) });
+      x.servings = t; x.updatedAt = Date.now(); });
+    openRecipe("mk2", id);
+  };
+}
+function renderIngredients() {
+  const ul = $("ingList"); if (!ul || !cur) return;
+  const k = cur.target / cur.base;
+  const done = new Set([...ul.querySelectorAll("li.done")].map(li => li.dataset.i));
+  ul.innerHTML = cur.parsed.map((g, i) => {
+    const f = fmtIng(g, k);
+    return `<li data-i="${i}" class="${done.has(String(i)) ? "done" : ""}">${f.q ? `<span class="q${k !== 1 ? " scaled" : ""}">${esc(f.q)}</span> ` : ""}${esc(f.rest)}</li>`;
+  }).join("");
+  ul.querySelectorAll("li").forEach(li => li.onclick = () => li.classList.toggle("done"));
+}
+function refreshOpenSheet() {
+  if (sheetMode !== "recipe" || !cur) return;
+  const r = cur.item;
+  if (r.kind === "mk2") { if (MK.find(x => x.id === r.id)) openRecipe("mk2", r.id, true); else closeSheet(); }
+  else openRecipe("papu", r.i, true);
+}
+
+/* ---------- MK²: copy, edit, new ---------- */
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+function copyToMk(r) {
+  const id = "p-" + reelId(r.url);
+  const now = Date.now();
+  mutateMk(d => {
+    d.recipes[id] = {
+      id, src: r.url, author: r.author, title: r.title, title_orig: r.title_orig || "", category: r.category,
+      tags: [...(r.tags || [])], servings: r.servings || null, time_min: r.time_min ?? null,
+      ingredients: (r.ingredients || []).filter(Boolean).map(ingForEdit), steps: [...(r.steps || [])], note: r.note || "",
+      createdAt: now, updatedAt: now
+    };
+  });
+  openRecipe("mk2", id);
+}
+function openEditor(r) {
+  sheetMode = "edit";
+  const isNew = !r;
+  r = r || { id: "c-" + uid(), title: "", category: "Hlavní jídlo", tags: [], servings: 2, time_min: null, ingredients: [{ q: null, q2: null, u: "", n: "" }], steps: [], note: "" };
+  const qtyStr = g => g.q == null ? "" : fmtExact(g.q) + (g.q2 != null ? "-" + fmtExact(g.q2) : "");
+  showSheet(`
+    <div class="head">
+      <div class="row"><span class="cat" style="color:var(--mk)">${isNew ? "Nový recept" : "Úprava receptu"} · MK²</span><button class="iconbtn" id="close" aria-label="Zavřít">×</button></div>
+      <h2 id="sTitle">${isNew ? "Nový recept" : esc(r.title)}</h2>
+    </div>
+    <form class="body form" id="editForm" autocomplete="off">
+      <label class="f">Název<input id="eTitle" required value="${esc(r.title)}"></label>
+      <div class="two">
+        <label class="f">Počet porcí<input id="eServ" type="number" min="1" max="99" inputmode="numeric" value="${esc(r.servings ?? "")}" placeholder="např. 2"></label>
+        <label class="f">Čas (min)<input id="eTime" type="number" min="1" max="999" inputmode="numeric" value="${esc(r.time_min ?? "")}"></label>
+      </div>
+      <label class="f">Kategorie<select id="eCat">${CAT_ORDER.map(c => `<option ${c === r.category ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></label>
+      <section><h4>Suroviny</h4>
+        <div class="ingrows">
+          <div class="inghead"><span>Množ.</span><span>Jednotka</span><span>Surovina</span><span></span></div>
+          <div id="ingRows"></div>
+        </div>
+        <button type="button" class="btn small" id="addIng" style="margin-top:8px">+ Přidat surovinu</button>
+      </section>
+      <label class="f">Postup (každý krok na nový řádek)<textarea id="eSteps" rows="7">${esc((r.steps || []).join("\n"))}</textarea></label>
+      <label class="f">Poznámka<textarea id="eNote" rows="2" style="min-height:60px">${esc(r.note || "")}</textarea></label>
+      <label class="f">Štítky (oddělené čárkou)<input id="eTags" value="${esc((r.tags || []).join(", "))}"></label>
+      <div class="formbar"><button class="btn mk" type="submit" style="background:var(--mk);color:var(--surface)">Uložit</button><button class="btn" type="button" id="cancelEdit">Zrušit</button></div>
+    </form>`);
+  const rows = $("ingRows");
+  const addRow = g => {
+    const d = document.createElement("div"); d.className = "ingrow";
+    d.innerHTML = `<input class="iq" inputmode="decimal" placeholder="–" value="${esc(qtyStr(g))}" aria-label="Množství"><input class="iu" placeholder="–" value="${esc(g.u || "")}" aria-label="Jednotka"><input class="in" placeholder="surovina" value="${esc(g.n || "")}" aria-label="Surovina"><button type="button" class="rm" aria-label="Smazat surovinu">×</button>`;
+    d.querySelector(".rm").onclick = () => d.remove();
+    rows.appendChild(d); return d;
+  };
+  (r.ingredients.length ? r.ingredients : [{ q: null, u: "", n: "" }]).forEach(addRow);
+  $("addIng").onclick = () => addRow({ q: null, u: "", n: "" }).querySelector(".iq").focus();
+  $("close").onclick = closeSheet;
+  $("cancelEdit").onclick = () => isNew ? closeSheet() : openRecipe("mk2", r.id);
+  $("editForm").onsubmit = e => {
+    e.preventDefault();
+    const title = $("eTitle").value.trim(); if (!title) { $("eTitle").focus(); return; }
+    const ingredients = [...rows.querySelectorAll(".ingrow")].map(d => {
+      const { q, q2 } = parseQty(d.querySelector(".iq").value);
+      return { q, q2, u: d.querySelector(".iu").value.trim(), n: d.querySelector(".in").value.trim() };
+    }).filter(g => g.n || g.q != null);
+    const now = Date.now();
+    const rec = {
+      ...(isNew ? { createdAt: now } : mk2.recipes[r.id] || {}),
+      id: r.id, title, category: $("eCat").value,
+      servings: parseInt($("eServ").value) || null, time_min: parseInt($("eTime").value) || null,
+      ingredients, steps: $("eSteps").value.split("\n").map(s => s.trim()).filter(Boolean),
+      note: $("eNote").value.trim(), tags: $("eTags").value.split(",").map(s => s.trim().toLowerCase()).filter(Boolean),
+      updatedAt: now, deleted: false
+    };
+    if (isNew) { rec.src = null; rec.author = ""; }
+    mutateMk(d => { d.recipes[rec.id] = rec; });
+    openRecipe("mk2", rec.id);
+  };
+  $("eTitle").focus();
+}
+function fmtExact(x) { return (+x.toFixed(3)).toString().replace(".", ","); }
+
+/* ---------- sync settings sheet ---------- */
+function openSync() {
+  sheetMode = "sync";
+  const s = SYNC_LABEL[sync.state] || ["", ""];
+  const connected = !!ghToken;
+  showSheet(`
+    <div class="head">
+      <div class="row"><span class="cat">MK² kuchařka</span><button class="iconbtn" id="close" aria-label="Zavřít">×</button></div>
+      <h2 id="sTitle">Synchronizace</h2>
+    </div>
+    <div class="body">
+      ${!SYNC_OK ? `<div class="note">Společná MK² kuchařka se synchronizuje jen v appce na <a href="${SITE}" target="_blank" rel="noopener">mkfko.github.io/papu-kucharka</a>. Tady se recepty ukládají jen v tomhle prohlížeči.</div>` : `
+      <div class="status ${s[1] === "ok" ? "ok" : s[1] ? "err" : ""}">${esc(s[0])}${sync.msg ? " · " + esc(sync.msg) : ""}</div>
+      <p style="margin:0">MK² recepty se ukládají do souboru <code>mk2.json</code> v GitHub repozitáři <b>papu-kucharka</b>. Když je appka připojená, vidíte s přítelkyní obě totéž.</p>
+      ${connected ? `
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn mk" id="syncNow">Synchronizovat teď</button><button class="btn danger" id="disconnect">Odpojit tento telefon</button></div>
+        <div id="discZone"></div>` : `
+        <section class="help"><h4>Připojení (jednou na každém telefonu)</h4>
+          <ol>
+            <li>Na GitHubu otevři <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Fine-grained tokens → Generate new token</a>.</li>
+            <li>Název třeba <code>papu</code>, platnost podle sebe (třeba 1 rok).</li>
+            <li><b>Repository access</b>: Only select repositories → <code>papu-kucharka</code>.</li>
+            <li><b>Permissions → Repository → Contents</b>: Read and write.</li>
+            <li>Vytvoř token, zkopíruj ho a vlož sem. Ukládá se jen v tomhle telefonu.</li>
+          </ol>
+        </section>
+        <form class="form" id="tokForm" autocomplete="off">
+          <label class="f">GitHub token<input id="tok" type="password" placeholder="github_pat_…" spellcheck="false" autocapitalize="off"></label>
+          <div style="display:flex;gap:8px"><button class="btn mk" type="submit">Připojit</button></div>
+          <div id="tokMsg"></div>
+        </form>`}
+      `}
+    </div>`);
+  $("close").onclick = closeSheet;
+  const sn = $("syncNow"); if (sn) sn.onclick = () => runSync();
+  const dc = $("disconnect"); if (dc) dc.onclick = () => {
+    $("discZone").innerHTML = `<div class="confirm"><span>Odpojit? Recepty zůstanou na GitHubu.</span><button class="btn danger small" id="dcYes">Odpojit</button><button class="btn small" id="dcNo">Nechat</button></div>`;
+    $("dcNo").onclick = () => { $("discZone").innerHTML = ""; };
+    $("dcYes").onclick = () => { ghToken = ""; store.del("papu-gh-token"); setSync("readonly"); openSync(); };
+  };
+  const tf = $("tokForm"); if (tf) tf.onsubmit = async e => {
+    e.preventDefault();
+    const t = $("tok").value.trim(); if (!t) return;
+    $("tokMsg").innerHTML = `<div class="status">Ověřuji…</div>`;
+    try {
+      const r = await fetch(`https://api.github.com/repos/${GH.repo}`, { headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + t }, cache: "no-store" });
+      if (!r.ok) throw new Error(r.status === 401 ? "Token je neplatný." : "GitHub vrátil chybu " + r.status + ".");
+      const j = await r.json();
+      if (j.permissions && j.permissions.push === false) throw new Error("Token nemá právo zapisovat. Zkontroluj Contents: Read and write.");
+      ghToken = t; store.set("papu-gh-token", t);
+      setSync("idle"); openSync(); runSync();
+    } catch (err) { $("tokMsg").innerHTML = `<div class="status err">${esc(err.message || err)}</div>`; }
+  };
+}
+
+/* ---------- events ---------- */
+$("q").addEventListener("input", e => { state.q = e.target.value; render(); });
+$("clear").onclick = () => { state.q = ""; $("q").value = ""; render(); $("q").focus(); };
+$("cats").onclick = e => { const b = e.target.closest("[data-cat]"); if (!b) return; state.cat = b.dataset.cat || null; state.tags.clear(); render(); };
+$("tags").onclick = e => { const b = e.target.closest("[data-tag]"); if (!b) return; const t = b.dataset.tag; state.tags.has(t) ? state.tags.delete(t) : state.tags.add(t); render(); };
+$("onlyRecipe").onchange = e => { state.onlyRecipe = e.target.checked; render(); };
+$("sort").onchange = e => { state.sort = e.target.value; render(); };
+$("grid").onclick = e => { const c = e.target.closest(".card"); if (c) openRecipe(c.dataset.kind, c.dataset.id); };
+$("viewbar").onclick = e => { if (e.target.closest("#newRecipe")) openEditor(null); else if (e.target.closest("#vbSync")) openSync(); };
+$("menuBtn").onclick = openDrawer;
+$("drawer").onclick = e => { const b = e.target.closest("[data-view]"); if (b) setView(b.dataset.view); };
+$("openSync").onclick = () => { closeDrawer(); openSync(); };
+$("scrim").onclick = () => { if (!$("drawer").hidden) closeDrawer(); else closeSheet(); };
+$("random").onclick = () => { const l = filtered(); if (l.length) { const r = l[Math.floor(Math.random() * l.length)].r; openRecipe(r.kind, r.kind === "mk2" ? r.id : r.i); } };
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { if (!$("drawer").hidden) closeDrawer(); else if (!$("sheet").hidden) closeSheet(); }
+  else if (e.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) { e.preventDefault(); $("q").focus(); }
+});
+function fromHash() {
+  let m = location.hash.match(/^#r-(\d+)$/); if (m) return openRecipe("papu", m[1]);
+  m = location.hash.match(/^#m-([\w-]+)$/); if (m && MK.find(x => x.id === m[1])) openRecipe("mk2", m[1]);
+}
+window.addEventListener("hashchange", fromHash);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && SYNC_OK) runSync(); });
+window.addEventListener("online", () => { if (SYNC_OK && dirty) runSync(); });
+render(); renderSyncBits(); fromHash();
+if (SYNC_OK) runSync();
+</script>
