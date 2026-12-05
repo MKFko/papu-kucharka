@@ -191,6 +191,37 @@ details.cap pre { white-space: pre-wrap; font: 13.5px/1.55 var(--body); color: v
 .status { font-size: 14px; padding: 8px 10px; border-radius: 10px; background: var(--chip); }
 .status.ok { background: var(--ok-soft); color: var(--ok); }
 .status.err { background: var(--warn-soft); color: var(--warn); }
+/* Shopping list */
+[hidden] { display: none !important; }
+body.shopview .searchrow, body.shopview .filters { display: none; }
+.navitem.shop[aria-current="true"] { background: var(--ok-soft); color: var(--ok); }
+.brand h1 .shop { color: var(--ok); }
+.shop { display: grid; gap: 12px; max-width: 640px; width: 100%; }
+.shopadd { display: flex; gap: 8px; }
+.shopadd input { flex: 1; min-width: 0; font: 500 16px var(--body); padding: 12px 14px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); outline: none; }
+.shopadd input:focus { border-color: var(--accent); }
+.shopname { font-size: 13px; color: var(--muted); }
+.shopname input { font: 500 13px var(--body); border: 0; border-bottom: 1.5px dashed var(--line); background: none; color: var(--ink); width: 9em; padding: 2px; outline: none; }
+.shopname input:focus { border-bottom-color: var(--accent); }
+.shoplist { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.shoplist:empty { display: none; }
+.shoplist li { display: flex; align-items: center; gap: 12px; padding: 10px 6px 10px 14px; border-top: 1px solid var(--line); cursor: pointer; }
+.shoplist li:first-child { border-top: 0; }
+.shoplist .chk { flex: none; width: 24px; height: 24px; border-radius: 7px; border: 2px solid var(--muted); background: none; cursor: pointer; display: grid; place-items: center; color: var(--surface); padding: 0; }
+.shoplist.done .chk { background: var(--ok); border-color: var(--ok); }
+.shoplist .chk svg { width: 14px; height: 14px; }
+.shoplist .txt { flex: 1; min-width: 0; display: grid; overflow-wrap: anywhere; }
+.shoplist .txt span { font-size: 16px; }
+.shoplist .txt .q { font-weight: 600; font-variant-numeric: tabular-nums; }
+.shoplist .txt small { font-size: 12px; color: var(--muted); line-height: 1.35; }
+.shoplist.done .txt span { text-decoration: line-through; color: var(--muted); }
+.shoplist .rm { flex: none; width: 36px; height: 36px; border: 0; border-radius: 8px; background: none; color: var(--muted); font-size: 20px; cursor: pointer; }
+.shopdonehead { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; min-height: 32px; }
+.shopdonehead h4 { font: 700 13px var(--body); text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0; }
+.ingh { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.sheet section .ingh h4 { margin: 0; }
+.shophint { font-size: 12.5px; color: var(--muted); margin: 8px 0 0; }
+.toast { position: fixed; z-index: 30; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-weight: 600; font-size: 14px; box-shadow: var(--shadow); max-width: calc(100vw - 32px); }
 @media (prefers-reduced-motion: reduce) { .card { transition: none; } .card:hover { transform: none; } .drawer { animation: none; } }
 </style>
 
@@ -223,8 +254,21 @@ details.cap pre { white-space: pre-wrap; font: 13.5px/1.55 var(--body); color: v
 <main><div class="wrap">
   <div class="viewbar" id="viewbar" hidden></div>
   <div class="grid" id="grid"></div>
+  <section class="shop" id="shop" hidden>
+    <form class="shopadd" id="shopForm" autocomplete="off">
+      <input id="shopInput" maxlength="200" placeholder="Co koupit… např. 2 l mléka" aria-label="Nová položka nákupu" enterkeyhint="done">
+      <button class="btn primary" type="submit">Přidat</button>
+    </form>
+    <div class="shopname"><label>Přidáváš jako <input id="shopName" maxlength="20" placeholder="tvoje jméno"></label></div>
+    <ul class="shoplist" id="shopList"></ul>
+    <div id="shopDoneWrap" hidden>
+      <div class="shopdonehead"><h4>V košíku <span id="shopDoneN"></span></h4><span id="shopClearZone"></span></div>
+      <ul class="shoplist done" id="shopDone"></ul>
+    </div>
+  </section>
   <div class="empty" id="empty" hidden></div>
 </div></main>
+<div class="toast" id="toast" role="status" hidden></div>
 
 <div class="scrim" id="scrim" hidden></div>
 <nav class="drawer" id="drawer" hidden aria-label="Menu">
@@ -232,6 +276,7 @@ details.cap pre { white-space: pre-wrap; font: 13.5px/1.55 var(--body); color: v
   <button class="navitem" data-view="all"><span class="ico">🍲</span><span>Všechny recepty</span><span class="n" id="nAll"></span></button>
   <button class="navitem" data-view="fav"><span class="ico">★</span><span>Oblíbené</span><span class="n" id="nFav"></span></button>
   <button class="navitem mk" data-view="mk2"><span class="ico">✎</span><span>MK<sup>2</sup> kuchařka</span><span class="n" id="nMk"></span></button>
+  <button class="navitem shop" data-view="nakup"><span class="ico">🛒</span><span>Nákupní seznam</span><span class="n" id="nShop"></span></button>
   <hr>
   <button class="navitem" id="openSync"><span class="ico">⇅</span><span>Synchronizace</span><span class="n" id="syncNav"></span></button>
   <div class="foot" id="drawerFoot"></div>
@@ -243,7 +288,7 @@ const DATA = /*DATA*/[];
 const UPDATED = "/*UPDATED*/";
 const CAT_ORDER = ["Hlavní jídlo","Polévka","Salát","Snídaně","Meal prep","Snack / předkrm","Omáčka / dip","Pečivo","Sladké","Nápoj","Ostatní"];
 const BADGE = { full: "Celý recept", ingredients: "Suroviny", partial: "Jen náznak", none: "Jen video" };
-const GH = { repo: "MKFko/papu-kucharka", branch: "data", path: "mk2.json" };
+const GH = { repo: "MKFko/papu-kucharka", branch: "data", path: "mk2.json", shopPath: "nakup.json" };
 const SYNC_OK = /(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
 const SITE = "https://mkfko.github.io/papu-kucharka/";
 
@@ -346,7 +391,7 @@ function fmtIng(ing, k = 1) {
   return { q: (ing.p ? ing.p + " " : "") + q, rest: scaleRest(ing.n || "", k) };
 }
 const scaleParens = scaleRest;
-const ingToText = ing => { const f = fmtIng(ing); return (f.q + " " + f.rest).trim(); };
+const ingToText = (ing, k = 1) => { const f = fmtIng(ing, k); return (f.q + " " + f.rest).trim(); };
 // For copying into MK²: keep prefix as a note at the end of the name
 function ingForEdit(str) {
   const x = parseIng(str);
@@ -365,48 +410,59 @@ let syncing = false, syncAgain = false, pushTimer = null;
 function b64dec(s) { const bin = atob(s.replace(/\s/g, "")); const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); return new TextDecoder().decode(bytes); }
 function b64enc(str) { const bytes = new TextEncoder().encode(str); let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(bin); }
 function ghHeaders() { const h = { Accept: "application/vnd.github+json" }; if (ghToken) h.Authorization = "Bearer " + ghToken; return h; }
-async function ghPull() {
-  const r = await fetch(`https://api.github.com/repos/${GH.repo}/contents/${GH.path}?ref=${GH.branch}&_=${Date.now()}`, { headers: ghHeaders(), cache: "no-store" });
-  if (r.status === 404) return { sha: null, doc: { version: 1, recipes: {} } };
+async function ghPull(path, empty) {
+  const r = await fetch(`https://api.github.com/repos/${GH.repo}/contents/${path}?ref=${GH.branch}&_=${Date.now()}`, { headers: ghHeaders(), cache: "no-store" });
+  if (r.status === 404) return { sha: null, doc: empty() };
   if (!r.ok) { const e = new Error("pull " + r.status); e.status = r.status; throw e; }
   const j = await r.json();
-  let doc; try { doc = JSON.parse(b64dec(j.content)); } catch { doc = { version: 1, recipes: {} }; }
-  if (!doc.recipes) doc.recipes = {};
-  return { sha: j.sha, doc };
+  let doc; try { doc = JSON.parse(b64dec(j.content)); } catch { doc = null; }
+  return { sha: j.sha, doc: doc && typeof doc === "object" ? doc : empty() };
 }
-async function ghPush(doc, sha) {
-  const body = { message: "MK² kuchařka: úprava receptů", content: b64enc(JSON.stringify(doc, null, 1)), branch: GH.branch };
+async function ghPush(path, doc, sha, message) {
+  const body = { message, content: b64enc(JSON.stringify(doc, null, 1)), branch: GH.branch };
   if (sha) body.sha = sha;
-  return fetch(`https://api.github.com/repos/${GH.repo}/contents/${GH.path}`, { method: "PUT", headers: { ...ghHeaders(), "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  return fetch(`https://api.github.com/repos/${GH.repo}/contents/${path}`, { method: "PUT", headers: { ...ghHeaders(), "Content-Type": "application/json" }, body: JSON.stringify(body) });
 }
-function mergeDocs(remote, local) {
-  const out = { version: 1, recipes: { ...(remote.recipes || {}) } };
-  for (const [id, r] of Object.entries(local.recipes || {})) {
-    const o = out.recipes[id];
-    if (!o || (r.updatedAt || 0) > (o.updatedAt || 0)) out.recipes[id] = r;
-  }
+// per-id merge, newest updatedAt wins (deletions are tombstones with deleted:true)
+function mergeMap(remote = {}, local = {}) {
+  const out = { ...remote };
+  for (const [id, r] of Object.entries(local)) { const o = out[id]; if (!o || (r.updatedAt || 0) > (o.updatedAt || 0)) out[id] = r; }
   return out;
+}
+const mergeDocs = (remote, local) => ({ version: 1, recipes: mergeMap(remote.recipes, local.recipes) });
+// The shopping list lives in its own file so older app versions (which only know mk2.json) can never overwrite it.
+let shopDoc = store.get("papu-shop", { version: 1, items: {} });
+if (!shopDoc.items) shopDoc.items = {};
+let shopDirty = store.get("papu-shop-dirty", false);
+const SYNC_DOCS = [
+  { path: GH.path, msg: "MK² kuchařka: úprava receptů", empty: () => ({ version: 1, recipes: {} }), merge: mergeDocs,
+    get: () => mk2, set: d => { mk2 = d; store.set("papu-mk2", d); }, isDirty: () => dirty, clean: () => { dirty = false; store.set("papu-mk2-dirty", false); } },
+  { path: GH.shopPath, msg: "Nákupní seznam: úprava", empty: () => ({ version: 1, items: {} }), merge: (r, l) => ({ version: 1, items: mergeMap(r.items, l.items) }),
+    get: () => shopDoc, set: d => { shopDoc = d; store.set("papu-shop", d); }, isDirty: () => shopDirty, clean: () => { shopDirty = false; store.set("papu-shop-dirty", false); } }
+];
+async function syncOne(s) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const { sha, doc } = await ghPull(s.path, s.empty);
+    s.set(s.merge(doc, s.get()));
+    if (!s.isDirty() || !ghToken) return;
+    const r = await ghPush(s.path, s.get(), sha, s.msg);
+    if (r.ok) { s.clean(); return; }
+    if (r.status === 409 || r.status === 422) { if (attempt === 3) throw new Error("conflict"); continue; }
+    if (r.status === 401 || r.status === 403 || r.status === 404) { const e = new Error("GitHub klíč nemá právo zapisovat (" + r.status + ")."); e.auth = true; throw e; }
+    throw new Error("push " + r.status);
+  }
 }
 function setSync(state, msg = "") { sync.state = state; sync.msg = msg; if (state === "ok") { sync.at = Date.now(); store.set("papu-mk2-synced", sync.at); } renderSyncBits(); }
 async function runSync() {
   if (!SYNC_OK) { setSync("local"); return; }
   if (syncing) { syncAgain = true; return; }
-  syncing = true; setSync(dirty && ghToken ? "saving" : "loading");
+  syncing = true; setSync((dirty || shopDirty) && ghToken ? "saving" : "loading");
   try {
-    for (let attempt = 0; attempt < 4; attempt++) {
-      const { sha, doc } = await ghPull();
-      mk2 = mergeDocs(doc, mk2);
-      store.set("papu-mk2", mk2);
-      if (!dirty) { setSync(ghToken ? "ok" : "readonly"); break; }
-      if (!ghToken) { setSync("readonly"); break; }
-      const r = await ghPush(mk2, sha);
-      if (r.ok) { dirty = false; store.set("papu-mk2-dirty", false); setSync("ok"); break; }
-      if (r.status === 409 || r.status === 422) { if (attempt === 3) throw new Error("conflict"); continue; }
-      if (r.status === 401 || r.status === 403 || r.status === 404) { setSync("auth", "GitHub klíč nemá právo zapisovat (" + r.status + ")."); break; }
-      throw new Error("push " + r.status);
-    }
+    for (const s of SYNC_DOCS) await syncOne(s);
+    setSync(ghToken ? "ok" : "readonly");
   } catch (e) {
-    if (e.status === 401 || e.status === 403) setSync("auth", "GitHub klíč je neplatný nebo vypršel.");
+    if (e.auth) setSync("auth", e.message);
+    else if (e.status === 401 || e.status === 403) setSync("auth", "GitHub klíč je neplatný nebo vypršel.");
     else setSync(navigator.onLine === false ? "offline" : "error", String(e.message || e));
   }
   syncing = false;
@@ -414,11 +470,19 @@ async function runSync() {
   if (syncAgain) { syncAgain = false; runSync(); }
 }
 function schedulePush() { clearTimeout(pushTimer); pushTimer = setTimeout(runSync, 700); }
+function afterLocalChange() {
+  rebuildMk(); render();
+  if (SYNC_OK && ghToken) { setSync("saving"); schedulePush(); } else renderSyncBits();
+}
 function mutateMk(fn) {
   fn(mk2);
   dirty = true; store.set("papu-mk2", mk2); store.set("papu-mk2-dirty", true);
-  rebuildMk(); render();
-  if (SYNC_OK && ghToken) { setSync("saving"); schedulePush(); } else renderSyncBits();
+  afterLocalChange();
+}
+function mutateShop(fn) {
+  fn(shopDoc);
+  shopDirty = true; store.set("papu-shop", shopDoc); store.set("papu-shop-dirty", true);
+  afterLocalChange();
 }
 const SYNC_LABEL = {
   idle: ["Připojeno", "ok"], ok: ["Synchronizováno", "ok"], saving: ["Ukládám…", ""], loading: ["Načítám…", ""],
@@ -445,12 +509,90 @@ rebuildMk();
 const mkByReel = () => new Set(MK.filter(r => r.src).map(r => reelId(r.src)));
 const isFav = it => favs.has(it.key);
 
+/* ---------- shopping list: items, duplicate merging ---------- */
+// item: {id, parts:[{q,q2,u,n,src,by}], done, createdAt, seq, updatedAt} — parts of the same ingredient are merged into one item
+let myName = store.get("papu-name", "");
+const shopAll = () => Object.values(shopDoc.items || {}).filter(x => !x.deleted && (x.parts || []).length);
+const shopTodo = () => shopAll().filter(x => !x.done);
+// Czech-ish stemming so "mouka/mouky", "kuřecí prsa/kuřecích prsou", "rajčata/rajčat" match
+const STEM_SUF = ["ech", "ich", "ych", "ami", "emi", "ama", "eho", "emu", "ou", "em", "im", "ym", "a", "e", "i", "o", "u", "y"];
+const STEM_ALIAS = { mrkev: "mrkv", vajec: "vejc", vajick: "vejc", vajic: "vejc", cesnek: "cesnek", cesneku: "cesnek" };
+const STEM_STOP = new Set(["na", "do", "s", "se", "z", "ze", "a", "i", "k", "ke", "pro", "nebo", "podl", "podle", "chut", "chuti", "dle", "cca", "asi", "trochu", "cerstv", "nakrajen", "nasekan", "nastrouhan", "jemn", "najemn", "kousk", "volitel", "voliteln", "podav", "ozdob", "bio", "kvalitn"]);
+function stem(w) {
+  for (const s of STEM_SUF) if (w.endsWith(s) && w.length - s.length >= 3) { w = w.slice(0, -s.length); break; }
+  return STEM_ALIAS[w] || w;
+}
+function nameKey(n) {
+  const words = norm(n).replace(/\([^)]*\)/g, " ").split(/[^a-z]+/).filter(Boolean);
+  return [...new Set(words.filter(w => !STEM_STOP.has(w)).map(stem).filter(w => w.length >= 2 && !STEM_STOP.has(w)))];
+}
+function sameIngredient(a, b) {
+  if (!a.length || !b.length) return false;
+  const [s, l] = a.length <= b.length ? [a, b] : [b, a];
+  return s.every(w => l.includes(w)) && l.length - s.length <= 1; // "cibule" ~ "červená cibule", but not "maso" ~ "mleté hovězí maso"
+}
+const BASE_U = { kg: ["g", 1000], dkg: ["g", 10], g: ["g", 1], mg: ["g", .001], l: ["ml", 1000], dl: ["ml", 100], cl: ["ml", 10], ml: ["ml", 1], pl: ["lžíce", 1], "lž": ["lžíce", 1], "lž.": ["lžíce", 1], "čl": ["lžička", 1] };
+function baseUnit(u) {
+  const l = (u || "").toLowerCase();
+  if (BASE_U[l]) return BASE_U[l];
+  if (/^(ks|kus|kusy|kusů|kusu)$/.test(l)) return ["ks", 1];
+  if (FORM_OF[l]) return [FORM_OF[l][0], 1];
+  return [l, 1];
+}
+function fmtQty(lo, hi, u) {
+  if ((u === "g" || u === "ml") && lo >= 1000) { lo /= 1000; hi = hi != null ? hi / 1000 : null; u = u === "g" ? "kg" : "l"; }
+  const word = u === "ks" ? "ks" : inflect(u, hi ?? lo);
+  return fmtNum(lo, u) + (hi != null && hi !== lo ? "–" + fmtNum(hi, u) : "") + (word ? " " + word : "");
+}
+function shopView(x) { // → {qty, name, detail}
+  const parts = x.parts || [];
+  const groups = new Map();
+  for (const p of parts) {
+    if (p.q == null) continue;
+    const [u, f] = baseUnit(p.u), g = groups.get(u) || { lo: 0, hi: 0, rng: false };
+    g.lo += p.q * f; g.hi += (p.q2 ?? p.q) * f; if (p.q2 != null) g.rng = true; groups.set(u, g);
+  }
+  const qty = [...groups].map(([u, g]) => fmtQty(g.lo, g.rng ? g.hi : null, u)).join(" + ");
+  const name = (parts.find(p => p.n) || {}).n || "";
+  const srcs = [...new Set(parts.map(p => p.src).filter(Boolean))];
+  const bys = [...new Set(parts.map(p => p.by).filter(Boolean))];
+  let detail;
+  if (parts.length > 1) detail = "sloučeno: " + parts.map(p => ingToText({ q: p.q, q2: p.q2, u: p.u, n: p.n, p: "" }) + (p.src ? ` (${p.src})` : "")).join(" · ");
+  else detail = [bys.join(", "), srcs.length ? "z receptu " + srcs.join(", ") : ""].filter(Boolean).join(" · ");
+  return { qty, name, detail };
+}
+const polozek = n => n === 1 ? "položku" : n < 5 ? "položky" : "položek";
+// entries: [{text, src}] → adds or merges into unchecked items; returns {added, merged}
+function addShop(entries) {
+  const now = Date.now(); let added = 0, merged = 0;
+  mutateShop(d => {
+    const open = Object.values(d.items).filter(x => !x.deleted && !x.done && (x.parts || []).length);
+    entries.forEach((e, seq) => {
+      const text = (e.text || "").trim().slice(0, 200); if (!text) return;
+      const g = parseIng(text);
+      const part = { q: g.q, q2: g.q2, u: g.u, n: g.n || text, src: e.src || "", by: myName || "" };
+      const key = nameKey(part.n);
+      const hit = open.find(x => sameIngredient(key, nameKey((x.parts[0] || {}).n || "")));
+      if (hit) { hit.parts.push(part); hit.updatedAt = now; merged++; return; }
+      const id = "s-" + uid();
+      const it = { id, parts: [part], done: false, seq, createdAt: now, updatedAt: now };
+      d.items[id] = it; open.push(it); added++;
+    });
+  });
+  return { added, merged };
+}
+function patchShop(ids, fn) { const now = Date.now(); mutateShop(d => ids.forEach(id => { const x = d.items[id]; if (x) { fn(x); x.updatedAt = now; } })); }
+const tombstone = x => { for (const k of Object.keys(x)) if (k !== "id") delete x[k]; x.deleted = true; };
+let toastTimer = null;
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, 2600); }
+
 /* ---------- view state ---------- */
 const state = { view: store.get("papu-view", "all"), q: "", cat: null, tags: new Set(), onlyRecipe: false, sort: "saved" };
-if (!["all", "fav", "mk2"].includes(state.view)) state.view = "all";
+if (!["all", "fav", "mk2", "nakup"].includes(state.view)) state.view = "all";
 function viewItems() {
   if (state.view === "mk2") return MK;
   if (state.view === "fav") return [...MK, ...DATA].filter(isFav);
+  if (state.view === "nakup") return [];
   return DATA;
 }
 function score(r, words) {
@@ -503,8 +645,37 @@ function hitLine(r, w) {
 }
 
 /* ---------- render ---------- */
-const TITLES = { all: 'Papu <span>kuchařka</span>', fav: 'Oblíbené <span>★</span>', mk2: '<span class="mk">MK<sup>2</sup></span> kuchařka' };
+const TITLES = { all: 'Papu <span>kuchařka</span>', fav: 'Oblíbené <span>★</span>', mk2: '<span class="mk">MK<sup>2</sup></span> kuchařka', nakup: 'Nákupní <span class="shop">seznam</span>' };
+const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>';
+function shopLi(x, done) {
+  const v = shopView(x);
+  return `<li data-sid="${esc(x.id)}"><button class="chk" aria-label="${done ? "Vrátit do seznamu" : "Mám v košíku"}">${done ? CHECK_SVG : ""}</button>
+    <div class="txt"><span>${v.qty ? `<span class="q">${esc(v.qty)}</span> ` : ""}${esc(v.name)}</span>${v.detail ? `<small>${esc(v.detail)}</small>` : ""}</div>
+    <button class="rm" data-rm aria-label="Smazat ${esc(v.name)}">×</button></li>`;
+}
+function renderShop() {
+  const all = shopAll(), todo = all.filter(x => !x.done), done = all.filter(x => x.done);
+  todo.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0) || (a.seq || 0) - (b.seq || 0));
+  done.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  $("shopList").innerHTML = todo.map(x => shopLi(x, false)).join("");
+  $("shopDone").innerHTML = done.map(x => shopLi(x, true)).join("");
+  $("shopDoneWrap").hidden = !done.length; $("shopDoneN").textContent = done.length ? `(${done.length})` : "";
+  if (!$("shopClearZone").firstChild) resetClear();
+  if (document.activeElement !== $("shopName")) $("shopName").value = myName;
+  return { todo, all };
+}
+function resetClear() { $("shopClearZone").innerHTML = `<button class="btn small danger" id="shopClear">Smazat koupené</button>`; }
 function render() {
+  const shopMode = state.view === "nakup";
+  document.body.classList.toggle("shopview", shopMode);
+  $("shop").hidden = !shopMode; $("grid").hidden = shopMode;
+  if (shopMode) {
+    const { todo, all } = renderShop();
+    $("viewTitle").innerHTML = TITLES.nakup;
+    $("count").textContent = todo.length ? `${todo.length} koupit` : "";
+    renderViewbar(all.length); renderDrawerCounts();
+    return;
+  }
   const list = filtered(), w = words(), base = viewItems();
   $("viewTitle").innerHTML = TITLES[state.view];
   $("count").textContent = list.length === base.length ? `${base.length}` : `${list.length} z ${base.length}`;
@@ -535,10 +706,16 @@ function renderViewbar(n) {
       <div style="display:flex;gap:8px;align-items:center"><button class="syncpill ${s[1]}" id="vbSync" style="border:0;cursor:pointer">${esc(s[0])}</button><button class="btn mk small" id="newRecipe">+ Nový recept</button></div>`;
   } else if (state.view === "fav") {
     vb.hidden = false; vb.innerHTML = `<p>Recepty označené hvězdičkou. Oblíbené si každý ukládá ve svém telefonu.</p>`;
+  } else if (state.view === "nakup") {
+    const s = SYNC_LABEL[sync.state] || ["", ""];
+    vb.hidden = false;
+    vb.innerHTML = `<p>${SYNC_OK && !ghToken ? "Tenhle telefon zatím není připojený, položky uvidí jen on. Připoj ho v <b>Synchronizaci</b>." : !SYNC_OK ? "Tady se seznam ukládá jen v tomhle prohlížeči. Společný je v appce na mkfko.github.io." : "Společný seznam pro oba telefony. Klepnutím položku odškrtneš, stejné suroviny se samy sloučí."}</p>
+      <button class="syncpill ${s[1]}" id="vbSync" style="border:0;cursor:pointer">${esc(s[0])}</button>`;
   } else vb.hidden = true;
   e.hidden = n > 0;
   if (n === 0) {
-    if (state.view === "mk2" && !MK.length) e.innerHTML = `<strong>MK² kuchařka je zatím prázdná</strong>Otevři recept z Papu kuchařky a dej <b>Do MK²</b>, nebo založ nový recept.`;
+    if (state.view === "nakup") e.innerHTML = `<strong>Nákupní seznam je prázdný</strong>Napiš nahoru, co chceš koupit, nebo v receptu klepni na <b>🛒 Do nákupu</b>.`;
+    else if (state.view === "mk2" && !MK.length) e.innerHTML = `<strong>MK² kuchařka je zatím prázdná</strong>Otevři recept z Papu kuchařky a dej <b>Do MK²</b>, nebo založ nový recept.`;
     else if (state.view === "fav" && !viewItems().length) e.innerHTML = `<strong>Zatím žádné oblíbené</strong>V detailu receptu klikni na ☆ a recept se objeví tady.`;
     else e.innerHTML = `<strong>Nic jsem nenašel</strong>Zkus jiné slovo nebo zruš některý filtr.`;
   }
@@ -558,13 +735,14 @@ function renderDrawerCounts() {
   $("nAll").textContent = DATA.length;
   $("nFav").textContent = [...MK, ...DATA].filter(isFav).length || "";
   $("nMk").textContent = MK.length || "";
+  $("nShop").textContent = shopTodo().length || "";
   document.querySelectorAll(".navitem[data-view]").forEach(b => b.setAttribute("aria-current", b.dataset.view === state.view));
 }
 function renderSyncBits() {
   const s = SYNC_LABEL[sync.state] || ["", ""];
   $("syncNav").textContent = s[0];
   const p = $("vbSync"); if (p) { p.textContent = s[0]; p.className = "syncpill " + s[1]; }
-  $("drawerFoot").innerHTML = `Recepty z Instagramu aktualizovány ${esc(UPDATED)}.` + (sync.at ? `<br>MK² synchronizováno ${new Date(sync.at).toLocaleString("cs-CZ", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}.` : "");
+  $("drawerFoot").innerHTML = `Recepty z Instagramu aktualizovány ${esc(UPDATED)}.` + (sync.at ? `<br>Synchronizováno ${new Date(sync.at).toLocaleString("cs-CZ", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}.` : "");
   if (sheetMode === "sync") openSync();
 }
 
@@ -618,7 +796,7 @@ function openRecipe(kind, id, keepTarget) {
       ${r.note ? `<div class="note${mine ? " mk" : ""}">${esc(r.note)}</div>` : ""}
       ${!mine && r.recipe === "none" && !r.note ? `<div class="note">V popisku recept není, postup je jen ve videu.</div>` : ""}
       ${scalable ? `<div class="portions" id="portions"></div>` : ""}
-      ${parsed.length ? `<section><h4>Suroviny</h4><ul class="ing" id="ingList"></ul></section>` : ""}
+      ${parsed.length ? `<section><div class="ingh"><h4>Suroviny</h4><button class="btn small" id="toShop">🛒 Do nákupu</button></div><ul class="ing" id="ingList"></ul><p class="shophint">Přeškrtni, co máš doma, zbytek pošli do nákupu. Množství se vezmou podle zvolených porcí.</p></section>` : ""}
       ${(r.steps || []).length ? `<section><h4>Postup</h4><ol class="steps">${r.steps.map(x => `<li><span>${esc(x)}</span></li>`).join("")}</ol></section>` : ""}
       ${(r.tags || []).length ? `<section><h4>Štítky</h4><div class="stags">${r.tags.map(t => `<button data-jump="${esc(t)}">${esc(t)}</button>`).join("")}</div></section>` : ""}
       ${!mine && r.caption ? `<details class="cap"><summary>Původní popisek z Instagramu</summary><pre>${esc(r.caption)}</pre></details>` : ""}
@@ -629,6 +807,14 @@ function openRecipe(kind, id, keepTarget) {
   $("favBtn").onclick = () => { favs.has(r.key) ? favs.delete(r.key) : favs.add(r.key); store.set("papu-favs", [...favs]); render(); openRecipe(kind, id, true); };
   const tm = $("toMk"); if (tm) tm.onclick = () => tm.dataset.open ? openRecipe("mk2", tm.dataset.open) : copyToMk(r);
   const eb = $("editBtn"); if (eb) eb.onclick = () => openEditor(r);
+  const ts = $("toShop"); if (ts) ts.onclick = () => {
+    const k = cur.target / cur.base;
+    const have = new Set([...$("ingList").querySelectorAll("li.done")].map(li => +li.dataset.i));
+    const entries = cur.parsed.map((g, i) => have.has(i) ? null : { text: ingToText({ ...g, p: "" }, k).replace(/^[^:\d]{1,28}:\s*/, ""), src: r.title }).filter(Boolean);
+    if (!entries.length) { toast("Všechno je přeškrtnuté, není co přidat."); return; }
+    const { added, merged } = addShop(entries);
+    toast(`Do nákupu: ${added} ${added === 1 ? "nová" : added >= 2 && added <= 4 ? "nové" : "nových"}` + (merged ? `, ${merged} sloučeno s tím, co už tam bylo` : ""));
+  };
   const db = $("delBtn"); if (db) db.onclick = () => {
     $("delZone").innerHTML = `<div class="confirm"><span>Opravdu odebrat „${esc(r.title)}“ z MK²?</span><button class="btn danger small" id="delYes">Odebrat</button><button class="btn small" id="delNo">Nechat</button></div>`;
     $("delNo").onclick = () => openRecipe(kind, id, true);
@@ -765,13 +951,13 @@ function openSync() {
   const connected = !!ghToken;
   showSheet(`
     <div class="head">
-      <div class="row"><span class="cat">MK² kuchařka</span><button class="iconbtn" id="close" aria-label="Zavřít">×</button></div>
+      <div class="row"><span class="cat">MK² kuchařka a nákup</span><button class="iconbtn" id="close" aria-label="Zavřít">×</button></div>
       <h2 id="sTitle">Synchronizace</h2>
     </div>
     <div class="body">
-      ${!SYNC_OK ? `<div class="note">Společná MK² kuchařka se synchronizuje jen v appce na <a href="${SITE}" target="_blank" rel="noopener">mkfko.github.io/papu-kucharka</a>. Tady se recepty ukládají jen v tomhle prohlížeči.</div>` : `
+      ${!SYNC_OK ? `<div class="note">Společná MK² kuchařka a nákupní seznam se synchronizují jen v appce na <a href="${SITE}" target="_blank" rel="noopener">mkfko.github.io/papu-kucharka</a>. Tady se všechno ukládá jen v tomhle prohlížeči.</div>` : `
       <div class="status ${s[1] === "ok" ? "ok" : s[1] ? "err" : ""}">${esc(s[0])}${sync.msg ? " · " + esc(sync.msg) : ""}</div>
-      <p style="margin:0">MK² recepty se ukládají do souboru <code>mk2.json</code> v GitHub repozitáři <b>papu-kucharka</b>. Když je appka připojená, vidíte s přítelkyní obě totéž.</p>
+      <p style="margin:0">MK² recepty a nákupní seznam se ukládají do GitHub repozitáře <b>papu-kucharka</b> (soubory <code>mk2.json</code> a <code>nakup.json</code>). Když jsou oba telefony připojené, vidíte s přítelkyní obě totéž.</p>
       ${connected ? `
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn mk" id="syncNow">Synchronizovat teď</button><button class="btn danger" id="disconnect">Odpojit tento telefon</button></div>
         <div id="discZone"></div>` : `
@@ -829,8 +1015,24 @@ $("scrim").onclick = () => { if (!$("drawer").hidden) closeDrawer(); else closeS
 $("random").onclick = () => { const l = filtered(); if (l.length) { const r = l[Math.floor(Math.random() * l.length)].r; openRecipe(r.kind, r.kind === "mk2" ? r.id : r.i); } };
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") { if (!$("drawer").hidden) closeDrawer(); else if (!$("sheet").hidden) closeSheet(); }
-  else if (e.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) { e.preventDefault(); $("q").focus(); }
+  else if (e.key === "/" && state.view !== "nakup" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) { e.preventDefault(); $("q").focus(); }
 });
+$("shopForm").onsubmit = e => {
+  e.preventDefault();
+  const i = $("shopInput"), { merged } = addShop([{ text: i.value }]);
+  if (merged) toast("Už v seznamu bylo, sloučil jsem to.");
+  i.value = ""; i.focus();
+};
+$("shopName").onchange = e => { myName = e.target.value.trim(); store.set("papu-name", myName); };
+$("shop").onclick = e => {
+  const li = e.target.closest("li[data-sid]");
+  if (li) { const id = li.dataset.sid; e.target.closest("[data-rm]") ? patchShop([id], tombstone) : patchShop([id], x => { x.done = !x.done; }); return; }
+  if (e.target.closest("#shopClear")) { $("shopClearZone").innerHTML = `<span class="confirm"><button class="btn small danger" id="shopClearYes">Smazat koupené</button><button class="btn small" id="shopClearNo">Nechat</button></span>`; return; }
+  if (e.target.closest("#shopClearYes")) { patchShop(shopAll().filter(x => x.done).map(x => x.id), tombstone); resetClear(); return; }
+  if (e.target.closest("#shopClearNo")) resetClear();
+};
+// while the list is open, pick up the other phone's changes every 20 s
+setInterval(() => { if (state.view === "nakup" && document.visibilityState === "visible" && $("sheet").hidden && SYNC_OK && ghToken && !syncing) runSync(); }, 20000);
 function fromHash() {
   let m = location.hash.match(/^#r-(\d+)$/); if (m) return openRecipe("papu", m[1]);
   m = location.hash.match(/^#m-([\w-]+)$/); if (m && MK.find(x => x.id === m[1])) openRecipe("mk2", m[1]);
