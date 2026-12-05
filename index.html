@@ -327,7 +327,7 @@ const reelId = url => (url || "").replace(/\/$/, "").split("/").pop();
 const UNITS = ["kg","dkg","mg","g","ml","dl","cl","l","lžíce","lžíci","lžic","lžičky","lžička","lžičku","lžiček","lž.","lž","PL","ČL","hrnek","hrnku","hrnky","hrnků","šálek","šálku","ks","kus","kusy","kusů","stroužek","stroužky","stroužků","stroužku","plechovka","plechovky","plechovek","plechovku","konzerva","konzervy","konzervu","balení","bal.","hrst","hrsti","hrstí","špetka","špetky","špetku","plátek","plátky","plátků","svazek","svazku","snítka","snítky","odměrka","odměrky","cup","cups","tbsp","tsp","oz","lb","lbs"]
   .sort((a, b) => b.length - a.length);
 const UNIT_RE = UNITS.map(u => u.replace(/\./g, "\\.")).join("|");
-const NUM = "(\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:[.,]\\d+)?|[½¼¾⅓⅔])";
+const NUM = "(\\d+\\s+(?:a\\s+)?\\d+\\/\\d+|\\d+\\s*[½¼¾⅓⅔]|\\d+\\/\\d+|\\d+(?:[.,]\\d+)?|[½¼¾⅓⅔])";
 const ING_RE = new RegExp("^((?:[^:\\d]{1,28}:\\s*)?)(?:cca\\.?\\s*|asi\\s*|~\\s*)?" + NUM + "(?:\\s*(?:[–-]|až)\\s*" + NUM + ")?\\s*(?:(" + UNIT_RE + ")(?=[\\s,.)]|$))?\\s*(.*)$", "i");
 const FR = { "½": .5, "¼": .25, "¾": .75, "⅓": 1/3, "⅔": 2/3 };
 function parseNum(s) {
@@ -335,7 +335,8 @@ function parseNum(s) {
   s = String(s).trim();
   if (!s) return null;
   if (FR[s] != null) return FR[s];
-  let m = s.match(/^(\d+)\s+(\d+)\/(\d+)$/); if (m) return +m[1] + m[2] / m[3];
+  let m = s.match(/^(\d+)\s+(?:a\s+)?(\d+)\/(\d+)$/); if (m) return +m[1] + m[2] / m[3];
+  m = s.match(/^(\d+)\s*([½¼¾⅓⅔])$/); if (m) return +m[1] + FR[m[2]];
   m = s.match(/^(\d+)\/(\d+)$/); if (m) return m[2] > 0 ? m[1] / m[2] : null;
   const v = parseFloat(s.replace(",", "."));
   return isFinite(v) ? v : null;
@@ -537,20 +538,34 @@ const shopTodo = () => shopAll().filter(x => !x.done);
 // Czech-ish stemming so "mouka/mouky", "kuřecí prsa/kuřecích prsou", "rajčata/rajčat" match
 const STEM_SUF = ["ech", "ich", "ych", "ami", "emi", "ama", "eho", "emu", "ou", "em", "im", "ym", "a", "e", "i", "o", "u", "y"];
 const STEM_ALIAS = { mrkev: "mrkv", vajec: "vejc", vajick: "vejc", vajic: "vejc", cesnek: "cesnek", cesneku: "cesnek" };
-const STEM_STOP = new Set(["na", "do", "s", "se", "z", "ze", "a", "i", "k", "ke", "pro", "nebo", "podl", "podle", "chut", "chuti", "dle", "cca", "asi", "trochu", "cerstv", "nakrajen", "nasekan", "nastrouhan", "jemn", "najemn", "kousk", "volitel", "voliteln", "podav", "ozdob", "bio", "kvalitn"]);
+const RAW_ALIAS = { kura: "kurazest", kury: "kurazest", kuru: "kurazest", kurou: "kurazest" }; // "kůra" (zest) must not stem to "kur" like "kuře"
+// words that say how/why, not what: dropped from the key
+const STEM_STOP = new Set(["na", "do", "s", "se", "z", "ze", "a", "i", "k", "ke", "pro", "nebo", "podl", "podle", "chut", "chuti", "dle", "cca", "asi", "trochu", "troch", "cerstv", "nakrajen", "nasekan", "nastrouhan", "jemn", "najemn", "kousk", "kousek", "volitel", "voliteln", "podav", "podavan", "ozdob", "ozdoben", "bio", "kvalitn",
+  "potreb", "konzistenc", "smazen", "opecen", "marinovan", "ponoren", "posypan", "posypani", "potren", "potreni", "obalen", "obaleni", "podlit", "hrst", "hrstk", "spetk", "kus", "lzick", "lzic", "navic", "osob", "vyber", "vyberu"]);
+// a single extra word may differ only if it does not change what you buy ("červená cibule" ~ "cibule", but not "kokosové mléko" ~ "mléko")
+const OK_MOD = new Set(["mens", "vets", "velk", "mal", "stredn", "cerven", "zlut", "zelen", "hladk", "polohrub", "hrub", "prolisovan", "rozmackan", "strouhan", "nadrcen", "drcen", "pecen", "zral", "baby", "kostick", "kostk", "platk", "prouzk", "nadrobn", "mlad", "domac", "kupovan", "hotov",
+  "plnotucn", "odtucnen", "such", "rozpusten", "zmekl", "studen", "pokojov", "vlazn", "nesolen", "neslazen", "normaln", "tmav", "svetl", "tenc", "okapan", "uvaren", "varen", "vychlazen", "vychladl", "oloupan", "vykosten", "klasick", "salatov", "prazen", "opraz", "opraze", "opecen", "basmat", "jasminov", "extr", "tuzn", "tucn", "lehk", "light"]);
 function stem(w) {
+  if (RAW_ALIAS[w]) return RAW_ALIAS[w];
   for (const s of STEM_SUF) if (w.endsWith(s) && w.length - s.length >= 3) { w = w.slice(0, -s.length); break; }
   return STEM_ALIAS[w] || w;
 }
 function nameKey(n) {
-  const words = norm(n).replace(/\([^)]*\)/g, " ").split(/[^a-z]+/).filter(Boolean);
-  return [...new Set(words.filter(w => !STEM_STOP.has(w)).map(stem).filter(w => w.length >= 2 && !STEM_STOP.has(w)))];
+  const t = norm(n).replace(/\([^)]*\)/g, " ");
+  const key = [...new Set(t.split(/[^a-z]+/).filter(w => w && !STEM_STOP.has(w)).map(stem).filter(w => w.length >= 2 && !STEM_STOP.has(w)))];
+  key.list = /,|\/|\+|\bnebo\b|\ba\b/.test(t); // "olej nebo máslo", "sůl, pepř": only an exact match may merge
+  return key;
 }
 function sameIngredient(a, b) {
   if (!a.length || !b.length) return false;
   const [s, l] = a.length <= b.length ? [a, b] : [b, a];
-  return s.every(w => l.includes(w)) && l.length - s.length <= 1; // "cibule" ~ "červená cibule", but not "maso" ~ "mleté hovězí maso"
+  if (!s.every(w => l.includes(w))) return false;
+  if (s.length === l.length) return true;
+  if (a.list || b.list || l.length - s.length !== 1) return false;
+  return OK_MOD.has(l.find(w => !s.includes(w)));
 }
+const WATER = new Set(["vod", "vrouc", "hork", "tepl", "studen", "vlazn", "testovin", "varen", "hrnec", "ledov", "pokojov"]);
+const isWater = key => key.includes("vod") && key.every(w => WATER.has(w));
 const BASE_U = { kg: ["g", 1000], dkg: ["g", 10], g: ["g", 1], mg: ["g", .001], l: ["ml", 1000], dl: ["ml", 100], cl: ["ml", 10], ml: ["ml", 1], pl: ["lžíce", 1], "lž": ["lžíce", 1], "lž.": ["lžíce", 1], "čl": ["lžička", 1] };
 function baseUnit(u) {
   const l = (u || "").toLowerCase();
@@ -562,7 +577,16 @@ function baseUnit(u) {
 function fmtQty(lo, hi, u) {
   if ((u === "g" || u === "ml") && lo >= 1000) { lo /= 1000; hi = hi != null ? hi / 1000 : null; u = u === "g" ? "kg" : "l"; }
   const word = u === "ks" ? "ks" : inflect(u, hi ?? lo);
-  return fmtNum(lo, u) + (hi != null && hi !== lo ? "–" + fmtNum(hi, u) : "") + (word ? " " + word : "");
+  const a = fmtNum(lo, u), b = hi != null ? fmtNum(hi, u) : a;
+  return a + (b !== a ? "–" + b : "") + (word ? " " + word : "");
+}
+// "4 lžičky papriky" (spice) must not merge with "2 papriky" (vegetable)
+const SPOON_U = new Set(["lžíce", "lžička", "špetka"]);
+const uKind = p => p.q == null ? "" : SPOON_U.has(baseUnit(p.u)[0]) ? "spoon" : ["", "ks"].includes(baseUnit(p.u)[0]) ? "count" : "other";
+function unitsClash(item, part) {
+  const k = uKind(part); if (k !== "spoon" && k !== "count") return false;
+  const other = k === "spoon" ? "count" : "spoon";
+  return item.parts.some(p => uKind(p) === other);
 }
 function shopView(x) { // → {qty, name, detail}
   const parts = x.parts || [];
@@ -573,7 +597,9 @@ function shopView(x) { // → {qty, name, detail}
     g.lo += p.q * f; g.hi += (p.q2 ?? p.q) * f; if (p.q2 != null) g.rng = true; groups.set(u, g);
   }
   const qty = [...groups].map(([u, g]) => fmtQty(g.lo, g.rng ? g.hi : null, u)).join(" + ");
-  const name = (parts.find(p => p.n) || {}).n || "";
+  // merged items show the plainest name: "sójové omáčky" rather than "trochu sójové omáčky (volitelně)"
+  const names = parts.map(p => (p.n || "").replace(/\s*\([^)]*\)/g, "").trim()).filter(Boolean);
+  const name = parts.length > 1 && names.length ? names.reduce((a, b) => b.length < a.length ? b : a) : (parts.find(p => p.n) || {}).n || "";
   const srcs = [...new Set(parts.map(p => p.src).filter(Boolean))];
   const bys = [...new Set(parts.map(p => p.by).filter(Boolean))];
   let detail;
@@ -582,17 +608,18 @@ function shopView(x) { // → {qty, name, detail}
   return { qty, name, detail };
 }
 const polozek = n => n === 1 ? "položku" : n < 5 ? "položky" : "položek";
-// entries: [{text, src}] → adds or merges into unchecked items; returns {added, merged}
+// entries: [{text} | {part:{q,q2,u,n}}, src] → adds or merges into unchecked items; returns {added, merged}
 function addShop(entries) {
   const now = Date.now(); let added = 0, merged = 0;
   mutateShop(d => {
     const open = Object.values(d.items).filter(x => !x.deleted && !x.done && (x.parts || []).length);
     entries.forEach((e, seq) => {
-      const text = (e.text || "").trim().slice(0, 200); if (!text) return;
-      const g = parseIng(text);
-      const part = { q: g.q, q2: g.q2, u: g.u, n: g.n || text, src: e.src || "", by: myName || "" };
+      let g = e.part;
+      if (!g) { const text = (e.text || "").trim().slice(0, 200); if (!text) return; g = parseIng(text); if (!g.n) g.n = text; }
+      if (!(g.n || "").trim() && g.q == null) return;
+      const part = { q: g.q ?? null, q2: g.q2 ?? null, u: g.u || "", n: (g.n || "").trim().slice(0, 200), src: e.src || "", by: myName || "" };
       const key = nameKey(part.n);
-      const hit = open.find(x => sameIngredient(key, nameKey((x.parts[0] || {}).n || "")));
+      const hit = open.find(x => sameIngredient(key, nameKey((x.parts[0] || {}).n || "")) && !unitsClash(x, part));
       if (hit) { hit.parts.push(part); hit.updatedAt = now; merged++; return; }
       const id = "s-" + uid();
       const it = { id, parts: [part], done: false, seq, createdAt: now, updatedAt: now };
@@ -830,8 +857,16 @@ function openRecipe(kind, id, keepTarget) {
   const ts = $("toShop"); if (ts) ts.onclick = () => {
     const k = cur.target / cur.base;
     const have = new Set([...$("ingList").querySelectorAll("li.done")].map(li => +li.dataset.i));
-    const entries = cur.parsed.map((g, i) => have.has(i) ? null : { text: ingToText({ ...g, p: "" }, k).replace(/^[^:\d]{1,28}:\s*/, ""), src: r.title }).filter(Boolean);
-    if (!entries.length) { toast("Všechno je přeškrtnuté, není co přidat."); return; }
+    // send numbers, not formatted text ("1 ½ lžíce" would not survive a round trip); drop group prefixes like "Maso:" and water
+    const entries = cur.parsed.map((g, i) => {
+      if (have.has(i)) return null;
+      const raw = (g.n || "").replace(/^[^:]{1,40}:\s*(?=\S)/, "");
+      const inner = g.q == null ? parseIng(raw) : null; // "Maso (4 porce): 400 g kuřecích prsou" only parses once the prefix is gone
+      const src = inner && inner.q != null ? inner : g;
+      const part = { q: src.q != null ? src.q * k : null, q2: src.q2 != null ? src.q2 * k : null, u: src.u || "", n: scaleRest(src === g ? raw : src.n || "", k) };
+      return isWater(nameKey(part.n)) ? null : { part, src: r.title };
+    }).filter(Boolean);
+    if (!entries.length) { toast("Není co přidat, všechno je přeškrtnuté."); return; }
     const { added, merged } = addShop(entries);
     toast(`Do nákupu: ${added} ${added === 1 ? "nová" : added >= 2 && added <= 4 ? "nové" : "nových"}` + (merged ? `, ${merged} sloučeno s tím, co už tam bylo` : ""));
   };
